@@ -107,3 +107,20 @@ export interface DecoderScene {
   badge: string;
   items: DecoderItem[];
 }
+
+export type PhraseCategory =
+  | 'Greetings'
+  | 'Everyday'
+  | 'Food & Cafe'
+  | 'Travel'
+  | 'Tech & Culture';
+
+export interface CommonPhrase {
+  id: string;
+  japanese: string;
+  romaji: string;
+  meaning: string;
+  script: ScriptType;
+  category: PhraseCategory;
+  note?: string;
+}

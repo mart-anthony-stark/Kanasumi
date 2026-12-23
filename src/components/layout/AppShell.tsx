@@ -8,6 +8,7 @@ import {
   Flame,
   Grid3X3,
   Languages,
+  MessageSquareText,
   Moon,
   PenTool,
   Sparkles,
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { href: '/dojo', label: 'Dojo', icon: PenTool },
   { href: '/arcade', label: 'Kana Rush', icon: Zap },
   { href: '/decoder', label: 'Decoder', icon: Languages },
+  { href: '/phrases', label: 'Phrases', icon: MessageSquareText },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -126,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md">
-        <div className="grid grid-cols-6 h-16">
+        <div className="grid grid-cols-7 h-16">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (

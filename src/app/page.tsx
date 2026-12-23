@@ -8,6 +8,7 @@ import {
   BookOpen,
   Grid3X3,
   Languages,
+  MessageSquareText,
   PenTool,
   Play,
   Sparkles,
@@ -52,6 +53,13 @@ const MODES = [
     desc: 'Decode Katakana menus, metro signs, and arcade marquees syllable by syllable.',
     icon: Languages,
     accent: 'text-purple-600 dark:text-purple-300 bg-purple-500/10',
+  },
+  {
+    href: '/phrases',
+    title: 'Common Words & Phrases',
+    desc: 'Practice everyday greetings, cafe orders, and loanwords in pure Hiragana or Katakana.',
+    icon: MessageSquareText,
+    accent: 'text-vermilion bg-vermilion/10',
   },
 ];
 
