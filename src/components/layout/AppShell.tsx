@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               あ
             </div>
             <div className="leading-tight">
-              <span className="font-bold tracking-tight text-lg block">KanaFlow</span>
+              <span className="font-bold tracking-tight text-lg block">KanaSumi</span>
               <span className="text-[11px] text-[var(--text-secondary)] hidden sm:block">
                 FSRS Kana Mastery
               </span>

@@ -4,7 +4,7 @@ import { ProgressProvider } from '@/context/ProgressContext';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'KanaFlow — Interactive Hiragana & Katakana Mastery',
+  title: 'KanaSumi — Interactive Hiragana & Katakana Mastery',
   description:
     'Tactile, science-backed Japanese Hiragana and Katakana mastery with FSRS spaced repetition, Calligraphy Dojo, Mnemonic Morphing, and Kana Rush.',
 };

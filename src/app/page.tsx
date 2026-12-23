@@ -84,7 +84,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-            KanaFlow pairs FSRS spaced repetition with calligraphic brush physics, dual-coding
+            KanaSumi pairs FSRS spaced repetition with calligraphic brush physics, dual-coding
             visual morphing mnemonics, and reflex typing drills—no sign-up wall required.
           </p>
 

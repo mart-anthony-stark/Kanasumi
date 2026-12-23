@@ -1,10 +1,10 @@
 import type { UserCardProgress, UserPreferences } from '@/types/kana';
 
-const DB_NAME = 'kanaflow_db';
+const DB_NAME = 'kanasumi_db';
 const DB_VERSION = 1;
 const PROGRESS_STORE = 'card_progress';
-const PREFS_KEY = 'kanaflow_prefs_v1';
-const FALLBACK_PROGRESS_KEY = 'kanaflow_progress_v1';
+const PREFS_KEY = 'kanasumi_prefs_v1';
+const FALLBACK_PROGRESS_KEY = 'kanasumi_progress_v1';
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   dailyReviewCap: 60,
