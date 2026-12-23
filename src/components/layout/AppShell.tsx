@@ -126,6 +126,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
+      {/* Footer / Credits */}
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 py-5 px-4 mb-16 md:mb-0">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+          <span>
+            Created by <strong className="text-[var(--text-primary)]">Mart Salazar</strong>
+          </span>
+          <span>
+            Built with Next.js, TypeScript, Tailwind CSS, ts-fsrs &amp; perfect-freehand
+          </span>
+        </div>
+      </footer>
+
       {/* Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md">
         <div className="grid grid-cols-7 h-16">

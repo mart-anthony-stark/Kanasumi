@@ -179,6 +179,17 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Credits Section */}
+      <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 sm:p-8 shadow-xs">
+        <h2 className="text-base font-bold tracking-tight mb-2">Credits</h2>
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+          Designed and developed by <strong className="text-[var(--text-primary)]">Mart Salazar</strong>.
+          Spaced repetition scheduling powered by <span className="font-medium">ts-fsrs</span>, calligraphic
+          brush rendering by <span className="font-medium">perfect-freehand</span>, and motion physics by{' '}
+          <span className="font-medium">Framer Motion</span>.
+        </p>
+      </section>
     </div>
   );
 }
