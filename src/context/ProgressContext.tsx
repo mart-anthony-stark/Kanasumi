@@ -55,6 +55,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     const loadedPrefs = loadPreferences();
     setPrefs(loadedPrefs);
     audioEngine.setEnabled(loadedPrefs.soundEnabled);
+    audioEngine.setTtsRate(loadedPrefs.ttsRate);
 
     loadAllProgress().then((map) => {
       if (active) {
@@ -85,6 +86,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       savePreferences(next);
       if (patch.soundEnabled !== undefined) {
         audioEngine.setEnabled(patch.soundEnabled);
+      }
+      if (patch.ttsRate !== undefined) {
+        audioEngine.setTtsRate(patch.ttsRate);
       }
       return next;
     });

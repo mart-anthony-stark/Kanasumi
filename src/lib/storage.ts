@@ -12,6 +12,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   lastReviewDate: new Date().toISOString().slice(0, 10),
   streakDays: 1,
   soundEnabled: true,
+  ttsRate: 0.92,
+  strictRomaji: false,
   theme: 'system',
   highScoreArcade: 0,
 };

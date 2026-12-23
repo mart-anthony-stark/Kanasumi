@@ -53,6 +53,8 @@ export interface UserPreferences {
   lastReviewDate: string;
   streakDays: number;
   soundEnabled: boolean;
+  ttsRate: number;
+  strictRomaji: boolean;
   theme: 'light' | 'dark' | 'system';
   highScoreArcade: number;
 }

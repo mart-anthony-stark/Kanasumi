@@ -149,7 +149,10 @@ export function KanaRushGame() {
 
     // Find lowest (most urgent) matching tile
     const matching = stateRef.current.tiles
-      .filter((t) => t.kana.romaji.includes(clean))
+      .filter((t) => {
+        const accepted = prefs.strictRomaji ? [t.kana.romaji[0]] : t.kana.romaji;
+        return accepted.includes(clean);
+      })
       .sort((a, b) => b.y - a.y);
 
     if (matching.length > 0) {

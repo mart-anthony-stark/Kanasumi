@@ -27,7 +27,7 @@ export function MicroSession({
   title = 'FSRS Micro-Sprint',
   onComplete,
 }: MicroSessionProps) {
-  const { progressMap, recordReview, hydrated } = useProgress();
+  const { progressMap, prefs, recordReview, hydrated } = useProgress();
   const [queue, setQueue] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState('');
@@ -129,7 +129,8 @@ export function MicroSession({
     e.preventDefault();
     if (!currentKana || !input.trim()) return;
     const normalized = input.trim().toLowerCase();
-    const isCorrect = currentKana.romaji.includes(normalized);
+    const accepted = prefs.strictRomaji ? [currentKana.romaji[0]] : currentKana.romaji;
+    const isCorrect = accepted.includes(normalized);
     void submitAnswer(isCorrect);
   };
 

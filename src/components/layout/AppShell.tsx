@@ -1,16 +1,18 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BookOpen,
+  Download,
   Flame,
   Grid3X3,
   Languages,
   MessageSquareText,
   Moon,
   PenTool,
+  Settings,
   Sparkles,
   Sun,
   Volume2,
@@ -18,6 +20,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useProgress } from '@/context/ProgressContext';
+import { usePwaInstall } from '@/components/pwa/usePwaInstall';
+import { SettingsModal } from './SettingsModal';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Sparkles },
@@ -32,6 +36,8 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { prefs, stats, updatePrefs } = useProgress();
+  const { canInstall, promptInstall } = usePwaInstall();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const toggleTheme = () => {
     const isDark = document.documentElement.classList.contains('dark');
@@ -117,6 +123,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Sun className="w-4 h-4 hidden dark:block" />
               <Moon className="w-4 h-4 block dark:hidden" />
             </button>
+
+            {canInstall && (
+              <button
+                type="button"
+                onClick={() => void promptInstall()}
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-vermilion text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                title="Install KanaSumi App"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Install
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label="Open settings"
+              title="Settings"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -158,6 +186,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </div>
       </nav>
+
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }

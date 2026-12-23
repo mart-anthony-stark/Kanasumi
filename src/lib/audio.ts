@@ -6,9 +6,14 @@
 class KanaAudioEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
+  private ttsRate = 0.92;
 
   public setEnabled(enabled: boolean) {
     this.enabled = enabled;
+  }
+
+  public setTtsRate(rate: number) {
+    this.ttsRate = rate;
   }
 
   private getContext(): AudioContext | null {
@@ -29,7 +34,7 @@ class KanaAudioEngine {
   }
 
   /** Speaks Japanese text using Web Speech API (ja-JP) */
-  public speak(text: string, rate = 0.92): void {
+  public speak(text: string, rate?: number): void {
     if (!this.enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       return;
     }
@@ -37,7 +42,7 @@ class KanaAudioEngine {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'ja-JP';
-      utterance.rate = rate;
+      utterance.rate = rate ?? this.ttsRate;
       utterance.pitch = 1.0;
 
       const voices = window.speechSynthesis.getVoices();
