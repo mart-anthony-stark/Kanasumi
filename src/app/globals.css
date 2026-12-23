@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-washi: #FAF8F5;
+  --color-washi-elevated: #FFFFFF;
+  --color-washi-subtle: #F2EDE4;
+  --color-sumi: #1C1B18;
+  --color-sumi-muted: #6B675E;
+  --color-vermilion: #E04F33;
+  --color-indigo-ink: #2B4C7E;
+  --color-amber-wash: #D97706;
+  --color-moss: #4A7C59;
+}
+
+:root {
+  --bg-canvas: #FAF8F5;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F2EDE4;
+  --text-primary: #1C1B18;
+  --text-secondary: #6B675E;
+  --border-subtle: rgba(28, 27, 24, 0.1);
+}
+
+.dark {
+  --bg-canvas: #141311;
+  --bg-card: #1E1C19;
+  --bg-subtle: #282520;
+  --text-primary: #F4F0E8;
+  --text-secondary: #A6A095;
+  --border-subtle: rgba(244, 240, 232, 0.12);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-kana {
+  font-family: var(--font-jp), "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+}
+
+/* Subtle washi paper grain texture */
+.washi-surface {
+  background-image: radial-gradient(rgba(28, 27, 24, 0.03) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.dark .washi-surface {
+  background-image: radial-gradient(rgba(244, 240, 232, 0.035) 1px, transparent 0);
+  background-size: 20px 20px;
+}
