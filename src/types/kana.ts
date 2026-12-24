@@ -57,6 +57,7 @@ export interface UserPreferences {
   strictRomaji: boolean;
   theme: 'light' | 'dark' | 'system';
   highScoreArcade: number;
+  highScoreTypingKpm?: number;
 }
 
 export interface StrokePoint {

@@ -48,12 +48,14 @@ const ProgressContext = createContext<ProgressContextValue | null>(null);
 export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [progressMap, setProgressMap] = useState<Record<string, UserCardProgress>>({});
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFERENCES);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     let active = true;
     const loadedPrefs = loadPreferences();
     setPrefs(loadedPrefs);
+    setPrefsLoaded(true);
     audioEngine.setEnabled(loadedPrefs.soundEnabled);
     audioEngine.setTtsRate(loadedPrefs.ttsRate);
 
@@ -69,16 +71,24 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Sync theme class to <html>
+  // Sync theme class to <html> once saved preferences are loaded
   useEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (!prefsLoaded || typeof document === 'undefined') return;
     const root = document.documentElement;
-    const prefersDark =
-      prefs.theme === 'dark' ||
-      (prefs.theme === 'system' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches);
-    root.classList.toggle('dark', prefersDark);
-  }, [prefs.theme]);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const prefersDark =
+        prefs.theme === 'dark' || (prefs.theme === 'system' && media.matches);
+      root.classList.toggle('dark', prefersDark);
+    };
+
+    applyTheme();
+
+    if (prefs.theme === 'system') {
+      media.addEventListener('change', applyTheme);
+      return () => media.removeEventListener('change', applyTheme);
+    }
+  }, [prefs.theme, prefsLoaded]);
 
   const updatePrefs = useCallback((patch: Partial<UserPreferences>) => {
     setPrefs((prev) => {

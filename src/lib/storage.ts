@@ -16,6 +16,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   strictRomaji: false,
   theme: 'system',
   highScoreArcade: 0,
+  highScoreTypingKpm: 0,
 };
 
 function openDatabase(): Promise<IDBDatabase> {

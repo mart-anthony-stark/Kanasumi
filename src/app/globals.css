@@ -15,6 +15,7 @@
 }
 
 :root {
+  color-scheme: light;
   --bg-canvas: #FAF8F5;
   --bg-card: #FFFFFF;
   --bg-subtle: #F2EDE4;
@@ -24,6 +25,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-canvas: #141311;
   --bg-card: #1E1C19;
   --bg-subtle: #282520;

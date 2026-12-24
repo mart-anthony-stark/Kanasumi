@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BookOpen,
   Grid3X3,
+  Keyboard,
   Languages,
   MessageSquareText,
   PenTool,
@@ -39,6 +40,13 @@ const MODES = [
     desc: 'Velocity-sensitive brush physics, animated ghost stroke guides, and geometric grading.',
     icon: PenTool,
     accent: 'text-moss bg-moss/10',
+  },
+  {
+    href: '/typing',
+    title: 'KanaType Sprint',
+    desc: 'Monkeytype-style flow typing with live KPM, accuracy tracking, hints, and trouble-kana drills.',
+    icon: Keyboard,
+    accent: 'text-vermilion bg-vermilion/10',
   },
   {
     href: '/arcade',

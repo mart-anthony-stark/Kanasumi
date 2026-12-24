@@ -9,6 +9,7 @@ import {
   Download,
   Flame,
   Grid3X3,
+  Keyboard,
   Languages,
   LayoutGrid,
   Menu,
@@ -32,6 +33,7 @@ const NAV_ITEMS = [
   { href: '/matrix', label: 'Matrix', icon: Grid3X3 },
   { href: '/practice', label: 'Practice', icon: BookOpen },
   { href: '/dojo', label: 'Dojo', icon: PenTool },
+  { href: '/typing', label: 'KanaType', icon: Keyboard },
   { href: '/arcade', label: 'Kana Rush', icon: Zap },
   { href: '/decoder', label: 'Decoder', icon: Languages },
   { href: '/phrases', label: 'Phrases', icon: MessageSquareText },
@@ -243,7 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               transition={{ type: 'spring', stiffness: 380, damping: 28 }}
               className="md:hidden fixed bottom-20 inset-x-4 z-50 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 shadow-2xl"
             >
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {MOBILE_MORE_ITEMS.map(({ href, label, icon: Icon }) => {
                   const active = pathname === href;
                   return (
