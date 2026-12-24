@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getStroke } from 'perfect-freehand';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Eye, EyeOff, Play, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowRight, Award, Check, Eye, EyeOff, Play, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
 import { audioEngine } from '@/lib/audio';
 import { validateCalligraphy } from '@/lib/stroke-validator';
 import type { KanaCharacter, StrokePoint, StrokeValidationResult } from '@/types/kana';
@@ -12,6 +12,7 @@ interface CalligraphyCanvasProps {
   character: KanaCharacter;
   blindMode?: boolean;
   onValidated?: (result: StrokeValidationResult) => void;
+  onNext?: () => void;
 }
 
 function getSvgPathFromStroke(stroke: number[][]): string {
@@ -32,6 +33,7 @@ export function CalligraphyCanvas({
   character,
   blindMode = false,
   onValidated,
+  onNext,
 }: CalligraphyCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [strokes, setStrokes] = useState<StrokePoint[][]>([]);
@@ -49,6 +51,16 @@ export function CalligraphyCanvas({
     setShowRipple(false);
     setShowGuide(!blindMode);
   }, [character.id, blindMode]);
+
+  // Close result modal on Escape
+  useEffect(() => {
+    if (!result) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setResult(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [result]);
 
   const toNormalizedPoint = useCallback((clientX: number, clientY: number, pressure = 0.5): StrokePoint => {
     const rect = svgRef.current?.getBoundingClientRect();
@@ -271,24 +283,136 @@ export function CalligraphyCanvas({
         </button>
       </div>
 
-      {/* Validation Feedback */}
-      {result && (
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={`w-full max-w-[340px] p-3.5 rounded-2xl border text-xs sm:text-sm ${
-            result.passed
-              ? 'bg-moss/10 border-moss/40 text-moss dark:text-emerald-300'
-              : 'bg-amber-wash/10 border-amber-wash/40 text-amber-wash'
-          }`}
-        >
-          <div className="flex items-center justify-between font-bold mb-1">
-            <span>{result.passed ? 'Passed!' : 'Keep Refining'}</span>
-            <span>{result.score}% Accuracy</span>
-          </div>
-          <p className="opacity-90">{result.feedback}</p>
-        </motion.div>
-      )}
+      {/* Validation Result Modal */}
+      <AnimatePresence>
+        {result && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setResult(null)}
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.88, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 12 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Brushwork validation result"
+              className="relative w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 shadow-2xl space-y-5 text-center"
+            >
+              <button
+                type="button"
+                onClick={() => setResult(null)}
+                className="absolute top-4 right-4 p-1.5 rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors"
+                aria-label="Close result"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              {/* Animated Status Icon */}
+              <motion.div
+                initial={{ scale: 0, rotate: -18 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 18, delay: 0.08 }}
+                className={`w-16 h-16 mx-auto rounded-2xl flex items-center justify-center ${
+                  result.passed
+                    ? 'bg-moss/15 text-moss dark:text-emerald-300'
+                    : 'bg-amber-wash/15 text-amber-wash'
+                }`}
+              >
+                {result.passed ? (
+                  <Award className="w-8 h-8" />
+                ) : (
+                  <Sparkles className="w-8 h-8" />
+                )}
+              </motion.div>
+
+              {/* Title & Character */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.14 }}
+                className="space-y-1"
+              >
+                <div className="flex items-center justify-center gap-2">
+                  <span className="font-kana text-3xl font-bold">{character.kana}</span>
+                  <h3 className="text-xl font-bold">
+                    {result.passed ? 'Passed!' : 'Keep Refining'}
+                  </h3>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] uppercase tracking-wider font-semibold">
+                  Accuracy Score: {result.score}%
+                </p>
+              </motion.div>
+
+              {/* Animated Accuracy Bar */}
+              <div className="w-full h-2.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.max(0, Math.min(100, result.score))}%` }}
+                  transition={{ duration: 0.65, ease: 'easeOut', delay: 0.18 }}
+                  className={`h-full rounded-full ${
+                    result.passed ? 'bg-moss' : 'bg-amber-wash'
+                  }`}
+                />
+              </div>
+
+              {/* Feedback */}
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.24 }}
+                className="text-sm text-[var(--text-secondary)] leading-relaxed"
+              >
+                {result.feedback}
+              </motion.p>
+
+              {/* Actions */}
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.28 }}
+                className="flex items-center gap-2.5 pt-1"
+              >
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-semibold hover:bg-[var(--bg-subtle)] transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Try Again
+                </button>
+
+                {onNext ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResult(null);
+                      onNext();
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-vermilion text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity"
+                  >
+                    Next Kana
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setResult(null)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-vermilion text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity"
+                  >
+                    Done
+                  </button>
+                )}
+              </motion.div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

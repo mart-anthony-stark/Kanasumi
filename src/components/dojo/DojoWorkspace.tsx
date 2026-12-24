@@ -159,6 +159,7 @@ export function DojoWorkspace() {
             character={character}
             blindMode={blindRecall}
             onValidated={handleValidated}
+            onNext={() => stepCharacter(1)}
           />
         </div>
 
