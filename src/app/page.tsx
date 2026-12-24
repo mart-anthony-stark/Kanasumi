@@ -73,8 +73,8 @@ const MODES = [
   },
   {
     href: '/phrases',
-    title: 'Common Words & Phrases',
-    desc: 'Practice everyday greetings, cafe orders, and loanwords in pure Hiragana or Katakana.',
+    title: 'Phrases, Sentences & Dialogues',
+    desc: 'Practice everyday phrases, full sentences, and a directory of sample conversations in pure Kana.',
     icon: MessageSquareText,
     accent: 'text-vermilion bg-vermilion/10',
   },

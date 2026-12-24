@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, Volume2 } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Sparkles, Volume2 } from 'lucide-react';
 import { DECODER_SCENES } from '@/data/scenes';
 import { audioEngine } from '@/lib/audio';
 import type { DecoderItem } from '@/types/kana';
@@ -11,10 +11,16 @@ export function SignDecoder() {
   const [sceneId, setSceneId] = useState(DECODER_SCENES[0].id);
   const [selectedItem, setSelectedItem] = useState<DecoderItem>(DECODER_SCENES[0].items[0]);
   const [revealedSyllables, setRevealedSyllables] = useState<Record<number, boolean>>({});
+  const [decodedIds, setDecodedIds] = useState<Record<string, boolean>>({});
 
   const scene = useMemo(
     () => DECODER_SCENES.find((s) => s.id === sceneId) ?? DECODER_SCENES[0],
     [sceneId]
+  );
+
+  const decodedInScene = useMemo(
+    () => scene.items.filter((item) => decodedIds[item.id]).length,
+    [scene, decodedIds]
   );
 
   const selectScene = (id: string) => {
@@ -30,9 +36,23 @@ export function SignDecoder() {
     audioEngine.speak(item.japanese);
   };
 
+  const markDecodedIfComplete = (
+    item: DecoderItem,
+    nextRevealed: Record<number, boolean>
+  ) => {
+    const allDone = item.syllables.every((_, idx) => nextRevealed[idx]);
+    if (allDone) {
+      setDecodedIds((prev) => ({ ...prev, [item.id]: true }));
+    }
+  };
+
   const toggleSyllable = (idx: number, kana: string) => {
-    setRevealedSyllables((prev) => ({ ...prev, [idx]: !prev[idx] }));
-    if (kana !== 'ー') {
+    setRevealedSyllables((prev) => {
+      const next = { ...prev, [idx]: !prev[idx] };
+      markDecodedIfComplete(selectedItem, next);
+      return next;
+    });
+    if (kana !== 'ー' && kana !== 'ッ') {
       audioEngine.speak(kana);
     }
   };
@@ -43,17 +63,29 @@ export function SignDecoder() {
       all[idx] = true;
     });
     setRevealedSyllables(all);
+    setDecodedIds((prev) => ({ ...prev, [selectedItem.id]: true }));
     audioEngine.speak(selectedItem.japanese);
+  };
+
+  const selectNextSign = () => {
+    const currentIdx = scene.items.findIndex((i) => i.id === selectedItem.id);
+    const nextItem = scene.items[(currentIdx + 1) % scene.items.length];
+    selectSign(nextItem);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Real-World Sign & Menu Decoder</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Decode Japanese loanwords (gairaigo) syllable by syllable inside illustrated Tokyo scenes.
-          </p>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Real-World Sign &amp; Menu Decoder</h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Decode Japanese loanwords (gairaigo) syllable by syllable across {DECODER_SCENES.length} Tokyo scenes.
+            </p>
+          </div>
+          <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-secondary)] self-start sm:self-auto">
+            {decodedInScene} / {scene.items.length} decoded in scene
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -67,7 +99,7 @@ export function SignDecoder() {
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                   active
                     ? 'bg-vermilion text-white border-vermilion'
-                    : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {s.title}
@@ -78,14 +110,14 @@ export function SignDecoder() {
       </div>
 
       <div className="grid lg:grid-cols-[1.15fr_1fr] gap-6 items-start">
-        {/* Interactive Illustrated Scene */}
+        {/* Interactive Scene Board */}
         <div
-          className="relative h-[360px] rounded-3xl border border-[var(--border-subtle)] overflow-hidden p-6 flex flex-col justify-between shadow-sm"
+          className="min-w-0 rounded-3xl border border-[var(--border-subtle)] overflow-hidden p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-sm"
           style={{
             background: `radial-gradient(circle at 20% 20%, ${scene.themeColor}22, transparent 60%), var(--bg-card)`,
           }}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span
               className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-white"
               style={{ backgroundColor: scene.themeColor }}
@@ -95,24 +127,44 @@ export function SignDecoder() {
             <span className="text-xs text-[var(--text-secondary)]">{scene.subtitle}</span>
           </div>
 
-          {/* Neon / Wooden Sign Hotspots */}
-          <div className="relative flex-1 my-3">
+          {/* Responsive Sign Grid (never overlaps) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {scene.items.map((item) => {
               const active = item.id === selectedItem.id;
+              const isDecoded = !!decodedIds[item.id];
               return (
                 <motion.button
                   key={item.id}
-                  whileHover={{ scale: 1.06 }}
-                  whileTap={{ scale: 0.96 }}
+                  type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => selectSign(item)}
-                  style={{ left: `${item.x}%`, top: `${item.y}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-4 py-2.5 rounded-2xl border-2 font-kana text-lg sm:text-xl font-bold shadow-md transition-all ${
+                  className={`relative min-w-0 px-4 py-4 rounded-2xl border-2 text-left transition-all flex items-center justify-between gap-2 ${
                     active
                       ? 'bg-vermilion text-white border-white shadow-lg ring-4 ring-vermilion/25'
                       : 'bg-[var(--bg-canvas)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-vermilion'
                   }`}
                 >
-                  {item.japanese}
+                  <div className="min-w-0">
+                    <div className="font-kana text-lg sm:text-xl font-bold leading-snug break-words">
+                      {item.japanese}
+                    </div>
+                    <div
+                      className={`text-[11px] mt-0.5 ${
+                        active ? 'text-white/85' : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {isDecoded ? `${item.romaji} · ${item.meaning}` : `${item.syllables.length} syllables`}
+                    </div>
+                  </div>
+
+                  {isDecoded && (
+                    <CheckCircle2
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    />
+                  )}
                 </motion.button>
               );
             })}
@@ -124,7 +176,7 @@ export function SignDecoder() {
         </div>
 
         {/* Syllable Breakdown Panel */}
-        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 space-y-5 shadow-sm">
+        <div className="min-w-0 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 space-y-5 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-vermilion">
@@ -186,7 +238,7 @@ export function SignDecoder() {
           <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
               <Sparkles className="w-3.5 h-3.5 text-vermilion" />
-              Mora Pronunciation & Root
+              Mora Pronunciation &amp; Root
             </div>
             <p className="text-sm font-bold">
               {selectedItem.romaji} — <span className="font-normal">{selectedItem.meaning}</span>
@@ -194,6 +246,17 @@ export function SignDecoder() {
             <p className="text-xs text-[var(--text-secondary)]">
               Origin: {selectedItem.englishRoot}
             </p>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={selectNextSign}
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold hover:border-vermilion/60 transition-colors"
+            >
+              Next Sign
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>

@@ -118,6 +118,8 @@ export type PhraseCategory =
   | 'Travel'
   | 'Tech & Culture';
 
+export type PhraseKind = 'word' | 'phrase' | 'sentence';
+
 export interface CommonPhrase {
   id: string;
   japanese: string;
@@ -125,7 +127,37 @@ export interface CommonPhrase {
   meaning: string;
   script: ScriptType;
   category: PhraseCategory;
+  kind?: PhraseKind;
   note?: string;
+}
+
+export type ConversationCategory =
+  | 'Greetings'
+  | 'Everyday'
+  | 'Food & Cafe'
+  | 'Travel'
+  | 'Shopping';
+
+export interface ConversationTurn {
+  id: string;
+  speaker: string;
+  side: 'left' | 'right';
+  japanese: string;
+  romaji: string;
+  english: string;
+  note?: string;
+}
+
+export interface SampleConversation {
+  id: string;
+  title: string;
+  japaneseTitle: string;
+  category: ConversationCategory;
+  level: 'Beginner' | 'Elementary';
+  scriptFocus: 'Hiragana' | 'Hiragana + Katakana';
+  summary: string;
+  setting: string;
+  turns: ConversationTurn[];
 }
 
 export interface RoadmapProgress {

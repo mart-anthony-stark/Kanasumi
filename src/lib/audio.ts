@@ -34,8 +34,9 @@ class KanaAudioEngine {
   }
 
   /** Speaks Japanese text using Web Speech API (ja-JP) */
-  public speak(text: string, rate?: number): void {
+  public speak(text: string, rate?: number, onEnd?: () => void): void {
     if (!this.enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      onEnd?.();
       return;
     }
     try {
@@ -51,9 +52,25 @@ class KanaAudioEngine {
         utterance.voice = jaVoice;
       }
 
+      if (onEnd) {
+        utterance.onend = () => onEnd();
+        utterance.onerror = () => onEnd();
+      }
+
       window.speechSynthesis.speak(utterance);
     } catch {
       // Fallback silently if speechSynthesis is blocked
+      onEnd?.();
+    }
+  }
+
+  /** Stops any ongoing speech synthesis */
+  public stopSpeaking(): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore
     }
   }
 
