@@ -51,6 +51,30 @@ export function GojuonMatrix() {
     return map;
   }, [items]);
 
+  const orderedItems = useMemo(() => {
+    const list: KanaCharacter[] = [];
+    for (const row of rows) {
+      for (const col of columns) {
+        const char = cellMap.get(`${row}:${col}`);
+        if (char) list.push(char);
+      }
+    }
+    return list;
+  }, [rows, columns, cellMap]);
+
+  const selectedIndex = selected
+    ? orderedItems.findIndex((item) => item.id === selected.id)
+    : -1;
+  const hasPrev = selectedIndex > 0;
+  const hasNext = selectedIndex >= 0 && selectedIndex < orderedItems.length - 1;
+
+  const navigateTo = (index: number) => {
+    const target = orderedItems[index];
+    if (!target) return;
+    audioEngine.speak(target.kana);
+    setSelected(target);
+  };
+
   return (
     <div className="space-y-6">
       {/* Controls */}
@@ -193,6 +217,10 @@ export function GojuonMatrix() {
           setScript(c.script);
           setSelected(c);
         }}
+        hasPrev={hasPrev}
+        hasNext={hasNext}
+        onPrev={() => navigateTo(selectedIndex - 1)}
+        onNext={() => navigateTo(selectedIndex + 1)}
       />
     </div>
   );

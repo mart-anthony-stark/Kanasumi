@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, PenTool, Volume2, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, PenTool, Volume2, X } from 'lucide-react';
 import { KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
@@ -14,14 +14,33 @@ interface KanaDetailModalProps {
   character: KanaCharacter | null;
   onClose: () => void;
   onSelectCharacter: (char: KanaCharacter) => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  hasPrev?: boolean;
+  hasNext?: boolean;
 }
 
 export function KanaDetailModal({
   character,
   onClose,
   onSelectCharacter,
+  onPrev,
+  onNext,
+  hasPrev = false,
+  hasNext = false,
 }: KanaDetailModalProps) {
   const { getMastery, progressMap } = useProgress();
+
+  useEffect(() => {
+    if (!character) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowLeft' && hasPrev && onPrev) onPrev();
+      else if (e.key === 'ArrowRight' && hasNext && onNext) onNext();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [character, hasPrev, hasNext, onPrev, onNext, onClose]);
 
   if (!character) return null;
 
@@ -146,11 +165,36 @@ export function KanaDetailModal({
           )}
 
           {/* Action CTA */}
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+            {(onPrev || onNext) && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onPrev}
+                  disabled={!hasPrev}
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-sm font-medium text-[var(--text-primary)] hover:border-vermilion/50 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                  aria-label="Previous kana"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={onNext}
+                  disabled={!hasNext}
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-sm font-medium text-[var(--text-primary)] hover:border-vermilion/50 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                  aria-label="Next kana"
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             <Link
               href={`/dojo?kana=${character.id}`}
               onClick={onClose}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vermilion text-white text-sm font-semibold hover:opacity-95 transition-opacity"
+              className="ml-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vermilion text-white text-sm font-semibold hover:opacity-95 transition-opacity"
             >
               <PenTool className="w-4 h-4" />
               Practice in Calligraphy Dojo
