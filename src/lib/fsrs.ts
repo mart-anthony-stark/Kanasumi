@@ -108,8 +108,10 @@ export function buildMicroSessionQueue(
   sessionSize = 10
 ): string[] {
   const now = new Date();
+  const recentCutoffMs = now.getTime() - 2 * 60 * 1000;
   const due: string[] = [];
   const learning: string[] = [];
+  const recentLearning: string[] = [];
   const unseen: string[] = [];
 
   for (const id of allIds) {
@@ -119,7 +121,12 @@ export function buildMicroSessionQueue(
     } else if (isCardDue(p, now)) {
       due.push(id);
     } else {
-      learning.push(id);
+      const lastMs = p.lastReview ? new Date(p.lastReview).getTime() : 0;
+      if (lastMs > recentCutoffMs) {
+        recentLearning.push(id);
+      } else {
+        learning.push(id);
+      }
     }
   }
 
@@ -128,6 +135,16 @@ export function buildMicroSessionQueue(
       new Date(progressMap[a].dueDate).getTime() -
       new Date(progressMap[b].dueDate).getTime()
   );
+
+  learning.sort((a, b) => {
+    const aMs = progressMap[a].lastReview
+      ? new Date(progressMap[a].lastReview!).getTime()
+      : 0;
+    const bMs = progressMap[b].lastReview
+      ? new Date(progressMap[b].lastReview!).getTime()
+      : 0;
+    return aMs - bMs;
+  });
 
   const queue: string[] = [...due.slice(0, sessionSize)];
   if (queue.length < sessionSize) {
@@ -143,6 +160,10 @@ export function buildMicroSessionQueue(
     const needed = sessionSize - queue.length;
     const remainingUnseen = unseen.filter((id) => !queue.includes(id));
     queue.push(...remainingUnseen.slice(0, needed));
+  }
+  if (queue.length < sessionSize) {
+    const needed = sessionSize - queue.length;
+    queue.push(...recentLearning.slice(0, needed));
   }
 
   return queue;

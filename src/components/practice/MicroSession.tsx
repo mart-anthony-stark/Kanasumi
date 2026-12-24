@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, RotateCcw, Sparkles, Volume2, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, RotateCcw, Sparkles, Volume2, XCircle } from 'lucide-react';
 import { Rating } from 'ts-fsrs';
 import { ALL_KANA, KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
@@ -16,6 +17,8 @@ interface MicroSessionProps {
   sessionSize?: number;
   title?: string;
   onComplete?: () => void;
+  nextHref?: string;
+  nextLabel?: string;
 }
 
 type DrillMode = 'type' | 'audio';
@@ -26,6 +29,8 @@ export function MicroSession({
   sessionSize = 10,
   title = 'FSRS Micro-Sprint',
   onComplete,
+  nextHref,
+  nextLabel = 'Continue to Practice',
 }: MicroSessionProps) {
   const { progressMap, prefs, recordReview, hydrated } = useProgress();
   const [queue, setQueue] = useState<string[]>([]);
@@ -73,7 +78,7 @@ export function MicroSession({
     if (nextMode === 'audio') {
       audioEngine.speak(currentKana.kana);
     } else {
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     }
   }, [index, currentKana]);
 
@@ -131,6 +136,9 @@ export function MicroSession({
     const normalized = input.trim().toLowerCase();
     const accepted = prefs.strictRomaji ? [currentKana.romaji[0]] : currentKana.romaji;
     const isCorrect = accepted.includes(normalized);
+    if (index + 1 < queue.length && (index + 1) % 3 !== 2) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
     void submitAnswer(isCorrect);
   };
 
@@ -181,14 +189,34 @@ export function MicroSession({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={startSession}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-vermilion text-white font-semibold text-sm hover:opacity-95 transition-opacity"
-        >
-          <RotateCcw className="w-4 h-4" />
-          Start Next Sprint
-        </button>
+        {nextHref ? (
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={startSession}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-semibold text-sm hover:border-vermilion/60 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Repeat
+            </button>
+            <Link
+              href={nextHref}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-vermilion text-white font-semibold text-sm hover:opacity-95 transition-opacity shadow-sm"
+            >
+              {nextLabel}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={startSession}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-vermilion text-white font-semibold text-sm hover:opacity-95 transition-opacity"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Start Next Sprint
+          </button>
+        )}
       </motion.div>
     );
   }
@@ -198,19 +226,19 @@ export function MicroSession({
   const pct = Math.round((index / queue.length) * 100);
 
   return (
-    <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-2xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 sm:p-8 shadow-sm space-y-3 sm:space-y-6">
       {/* Progress Header */}
       <div className="flex items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-vermilion">
+          <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-vermilion">
             {title}
           </span>
-          <h3 className="text-sm font-medium text-[var(--text-secondary)]">
+          <h3 className="text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
             Card {index + 1} of {queue.length} ·{' '}
             {mode === 'type' ? 'Type-to-Recall' : 'Audio-to-Kana'}
           </h3>
         </div>
-        <div className="w-32 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+        <div className="w-24 sm:w-32 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
           <div
             className="h-full bg-vermilion transition-all duration-300"
             style={{ width: `${pct}%` }}
@@ -226,27 +254,35 @@ export function MicroSession({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.18 }}
-          className="flex flex-col items-center py-4 space-y-5"
+          onClick={() => {
+            if (mode === 'type') inputRef.current?.focus({ preventScroll: true });
+          }}
+          className="flex flex-col items-center py-1 sm:py-4 space-y-3 sm:space-y-5"
         >
           {mode === 'type' ? (
             <>
-              <div className="w-32 h-32 rounded-3xl bg-[var(--bg-subtle)] flex items-center justify-center font-kana text-7xl font-bold select-none shadow-inner">
+              <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl sm:rounded-3xl bg-[var(--bg-subtle)] flex items-center justify-center font-kana text-5xl sm:text-7xl font-bold select-none shadow-inner">
                 {currentKana.kana}
               </div>
 
-              <form onSubmit={handleTypeSubmit} className="w-full max-w-xs space-y-3">
+              <form onSubmit={handleTypeSubmit} className="w-full max-w-xs space-y-2 sm:space-y-3">
                 <input
                   ref={inputRef}
                   type="text"
+                  autoFocus
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Type romaji (e.g. ka)..."
                   autoComplete="off"
                   autoCapitalize="none"
-                  className="w-full px-4 py-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-center text-lg font-semibold focus:outline-none focus:border-vermilion"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  className="w-full px-4 py-2.5 sm:py-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-center text-base sm:text-lg font-semibold focus:outline-none focus:border-vermilion"
                 />
                 <button
                   type="submit"
+                  onMouseDown={(e) => e.preventDefault()}
                   className="w-full py-2.5 rounded-xl bg-vermilion text-white font-semibold text-sm hover:opacity-95 transition-opacity"
                 >
                   Check Recall
@@ -258,19 +294,19 @@ export function MicroSession({
               <button
                 type="button"
                 onClick={() => audioEngine.speak(currentKana.kana)}
-                className="w-28 h-28 rounded-full bg-vermilion/10 border-2 border-vermilion text-vermilion flex flex-col items-center justify-center gap-1 hover:scale-105 transition-transform"
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-vermilion/10 border-2 border-vermilion text-vermilion flex flex-col items-center justify-center gap-1 hover:scale-105 transition-transform"
               >
-                <Volume2 className="w-8 h-8" />
+                <Volume2 className="w-7 h-7 sm:w-8 sm:h-8" />
                 <span className="text-xs font-bold uppercase">Listen</span>
               </button>
 
-              <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full max-w-sm">
                 {audioOptions.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => void submitAnswer(opt.id === currentKana.id)}
-                    className="h-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-kana text-4xl font-bold hover:border-vermilion transition-colors"
+                    className="h-16 sm:h-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-kana text-3xl sm:text-4xl font-bold hover:border-vermilion transition-colors"
                   >
                     {opt.kana}
                   </button>

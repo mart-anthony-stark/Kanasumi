@@ -147,6 +147,8 @@ export default function HomePage() {
           <MicroSession
             customIds={starterIds}
             title="Quick-Start: First 5 Vowels (あいうえお)"
+            nextHref="/practice"
+            nextLabel="Continue to Practice"
           />
         </motion.section>
       )}
