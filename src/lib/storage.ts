@@ -1,10 +1,17 @@
-import type { UserCardProgress, UserPreferences } from '@/types/kana';
+import type { RoadmapProgress, UserCardProgress, UserPreferences } from '@/types/kana';
 
 const DB_NAME = 'kanasumi_db';
 const DB_VERSION = 1;
 const PROGRESS_STORE = 'card_progress';
 const PREFS_KEY = 'kanasumi_prefs_v1';
 const FALLBACK_PROGRESS_KEY = 'kanasumi_progress_v1';
+const ROADMAP_KEY = 'kanasumi_roadmap_v1';
+
+export const DEFAULT_ROADMAP_PROGRESS: RoadmapProgress = {
+  completedStageIds: [],
+  stageBestScores: {},
+  updatedAt: new Date().toISOString(),
+};
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   dailyReviewCap: 60,
@@ -129,6 +136,44 @@ export function savePreferences(prefs: UserPreferences): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadRoadmapProgress(): RoadmapProgress {
+  if (typeof window === 'undefined') return DEFAULT_ROADMAP_PROGRESS;
+  try {
+    const raw = window.localStorage.getItem(ROADMAP_KEY);
+    if (!raw) return DEFAULT_ROADMAP_PROGRESS;
+    const parsed = JSON.parse(raw) as Partial<RoadmapProgress>;
+    return {
+      completedStageIds: Array.isArray(parsed.completedStageIds) ? parsed.completedStageIds : [],
+      stageBestScores:
+        parsed.stageBestScores && typeof parsed.stageBestScores === 'object'
+          ? parsed.stageBestScores
+          : {},
+      lastVisitedStageId: parsed.lastVisitedStageId,
+      updatedAt: parsed.updatedAt ?? new Date().toISOString(),
+    };
+  } catch {
+    return DEFAULT_ROADMAP_PROGRESS;
+  }
+}
+
+export function saveRoadmapProgress(progress: RoadmapProgress): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ROADMAP_KEY, JSON.stringify(progress));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearRoadmapProgress(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(ROADMAP_KEY);
   } catch {
     // ignore
   }

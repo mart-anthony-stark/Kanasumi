@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
+  Compass,
   Download,
   Flame,
   Grid3X3,
@@ -30,6 +31,7 @@ import { SettingsModal } from './SettingsModal';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Sparkles },
+  { href: '/roadmap', label: 'Roadmap', icon: Compass },
   { href: '/matrix', label: 'Matrix', icon: Grid3X3 },
   { href: '/practice', label: 'Practice', icon: BookOpen },
   { href: '/dojo', label: 'Dojo', icon: PenTool },
@@ -39,9 +41,9 @@ const NAV_ITEMS = [
   { href: '/phrases', label: 'Phrases', icon: MessageSquareText },
 ];
 
-const MOBILE_LEFT_ITEMS = NAV_ITEMS.slice(0, 2); // Home, Matrix
-const MOBILE_RIGHT_ITEMS = NAV_ITEMS.slice(2, 4); // Practice, Dojo
-const MOBILE_MORE_ITEMS = NAV_ITEMS.slice(4); // Kana Rush, Decoder, Phrases
+const MOBILE_LEFT_ITEMS = NAV_ITEMS.slice(0, 2); // Home, Roadmap
+const MOBILE_RIGHT_ITEMS = NAV_ITEMS.slice(2, 4); // Matrix, Practice
+const MOBILE_MORE_ITEMS = NAV_ITEMS.slice(4); // Dojo, KanaType, Kana Rush, Decoder, Phrases
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

@@ -127,3 +127,10 @@ export interface CommonPhrase {
   category: PhraseCategory;
   note?: string;
 }
+
+export interface RoadmapProgress {
+  completedStageIds: string[];
+  stageBestScores: Record<string, number>;
+  lastVisitedStageId?: string;
+  updatedAt: string;
+}

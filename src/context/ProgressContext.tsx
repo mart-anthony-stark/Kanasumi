@@ -14,17 +14,22 @@ import { audioEngine } from '@/lib/audio';
 import { getMasteryLevel, isCardDue, scheduleReview } from '@/lib/fsrs';
 import {
   clearAllProgress,
+  clearRoadmapProgress,
   DEFAULT_PREFERENCES,
+  DEFAULT_ROADMAP_PROGRESS,
   loadAllProgress,
   loadPreferences,
+  loadRoadmapProgress,
   saveCardProgress,
   savePreferences,
+  saveRoadmapProgress,
 } from '@/lib/storage';
-import type { MasteryLevel, UserCardProgress, UserPreferences } from '@/types/kana';
+import type { MasteryLevel, RoadmapProgress, UserCardProgress, UserPreferences } from '@/types/kana';
 
 interface ProgressContextValue {
   progressMap: Record<string, UserCardProgress>;
   prefs: UserPreferences;
+  roadmapProgress: RoadmapProgress;
   hydrated: boolean;
   stats: {
     learnedCount: number;
@@ -39,6 +44,7 @@ interface ProgressContextValue {
     responseMs: number,
     strokeAccuracy?: number
   ) => Promise<void>;
+  completeRoadmapStage: (stageId: string, score: number) => void;
   updatePrefs: (patch: Partial<UserPreferences>) => void;
   resetAllProgress: () => Promise<void>;
 }
@@ -48,6 +54,7 @@ const ProgressContext = createContext<ProgressContextValue | null>(null);
 export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [progressMap, setProgressMap] = useState<Record<string, UserCardProgress>>({});
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFERENCES);
+  const [roadmapProgress, setRoadmapProgress] = useState<RoadmapProgress>(DEFAULT_ROADMAP_PROGRESS);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -55,6 +62,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const loadedPrefs = loadPreferences();
     setPrefs(loadedPrefs);
+    setRoadmapProgress(loadRoadmapProgress());
     setPrefsLoaded(true);
     audioEngine.setEnabled(loadedPrefs.soundEnabled);
     audioEngine.setTtsRate(loadedPrefs.ttsRate);
@@ -135,9 +143,31 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     [progressMap]
   );
 
+  const completeRoadmapStage = useCallback((stageId: string, score: number) => {
+    setRoadmapProgress((prev) => {
+      const completed = prev.completedStageIds.includes(stageId)
+        ? prev.completedStageIds
+        : [...prev.completedStageIds, stageId];
+      const prevBest = prev.stageBestScores[stageId] ?? 0;
+      const next: RoadmapProgress = {
+        completedStageIds: completed,
+        stageBestScores: {
+          ...prev.stageBestScores,
+          [stageId]: Math.max(prevBest, score),
+        },
+        lastVisitedStageId: stageId,
+        updatedAt: new Date().toISOString(),
+      };
+      saveRoadmapProgress(next);
+      return next;
+    });
+  }, []);
+
   const resetAllProgress = useCallback(async () => {
     await clearAllProgress();
+    clearRoadmapProgress();
     setProgressMap({});
+    setRoadmapProgress(DEFAULT_ROADMAP_PROGRESS);
     updatePrefs({ reviewsToday: 0, highScoreArcade: 0 });
   }, [updatePrefs]);
 
@@ -170,14 +200,27 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     () => ({
       progressMap,
       prefs,
+      roadmapProgress,
       hydrated,
       stats,
       getMastery,
       recordReview,
+      completeRoadmapStage,
       updatePrefs,
       resetAllProgress,
     }),
-    [progressMap, prefs, hydrated, stats, getMastery, recordReview, updatePrefs, resetAllProgress]
+    [
+      progressMap,
+      prefs,
+      roadmapProgress,
+      hydrated,
+      stats,
+      getMastery,
+      recordReview,
+      completeRoadmapStage,
+      updatePrefs,
+      resetAllProgress,
+    ]
   );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

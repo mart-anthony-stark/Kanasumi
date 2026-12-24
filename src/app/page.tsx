@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight,
   BookOpen,
+  Compass,
   Grid3X3,
   Keyboard,
   Languages,
@@ -16,10 +17,18 @@ import {
   Zap,
 } from 'lucide-react';
 import { getQuickStartStarterIds } from '@/data';
+import { ROADMAP_STAGES } from '@/data/roadmap';
 import { useProgress } from '@/context/ProgressContext';
 import { MicroSession } from '@/components/practice/MicroSession';
 
 const MODES = [
+  {
+    href: '/roadmap',
+    title: 'Zero-to-Master Roadmap',
+    desc: 'Guided 16-stage illustrated road from your first 5 vowels to full Hiragana & Katakana mastery.',
+    icon: Compass,
+    accent: 'text-vermilion bg-vermilion/10',
+  },
   {
     href: '/matrix',
     title: 'Living Gojūon Matrix',
@@ -72,9 +81,11 @@ const MODES = [
 ];
 
 export default function HomePage() {
-  const { stats, hydrated } = useProgress();
+  const { stats, roadmapProgress, hydrated } = useProgress();
   const [quickStartOpen, setQuickStartOpen] = useState(false);
   const starterIds = getQuickStartStarterIds();
+  const roadmapDone = roadmapProgress.completedStageIds.length;
+  const roadmapTotal = ROADMAP_STAGES.length;
 
   return (
     <div className="space-y-10">
@@ -97,13 +108,23 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              href="/roadmap"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-vermilion text-white font-semibold text-sm shadow-md hover:opacity-95 transition-opacity"
+            >
+              <Compass className="w-4 h-4" />
+              {hydrated && roadmapDone > 0
+                ? `Continue Roadmap (${roadmapDone}/${roadmapTotal})`
+                : 'Start Guided Roadmap (Zero → Master)'}
+            </Link>
+
             <button
               type="button"
               onClick={() => setQuickStartOpen((o) => !o)}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-vermilion text-white font-semibold text-sm shadow-md hover:opacity-95 transition-opacity"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-semibold text-sm hover:border-vermilion/60 transition-colors"
             >
               <Play className="w-4 h-4" />
-              {quickStartOpen ? 'Hide 5-Kana Quick Start' : 'Start 5-Character Lesson (あいうえお)'}
+              {quickStartOpen ? 'Hide 5-Kana Quick Start' : '5-Kana Quick Start (あいうえお)'}
             </button>
 
             <Link
