@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
   Download,
   Flame,
   Grid3X3,
   Languages,
+  LayoutGrid,
+  Menu,
   MessageSquareText,
   Moon,
   PenTool,
@@ -17,6 +20,7 @@ import {
   Sun,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from 'lucide-react';
 import { useProgress } from '@/context/ProgressContext';
@@ -33,11 +37,22 @@ const NAV_ITEMS = [
   { href: '/phrases', label: 'Phrases', icon: MessageSquareText },
 ];
 
+const MOBILE_LEFT_ITEMS = NAV_ITEMS.slice(0, 2); // Home, Matrix
+const MOBILE_RIGHT_ITEMS = NAV_ITEMS.slice(2, 4); // Practice, Dojo
+const MOBILE_MORE_ITEMS = NAV_ITEMS.slice(4); // Kana Rush, Decoder, Phrases
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { prefs, stats, updatePrefs } = useProgress();
   const { canInstall, promptInstall } = usePwaInstall();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+    setMoreOpen(false);
+  }, [pathname]);
 
   const toggleTheme = () => {
     const isDark = document.documentElement.classList.contains('dark');
@@ -49,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Top Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             <div className="w-9 h-9 rounded-xl bg-vermilion text-white flex items-center justify-center font-kana font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
               あ
             </div>
@@ -62,20 +77,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-xl">
+          <nav className="hidden xl:flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-xl">
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
               return (
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
                     active
                       ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   {label}
                 </Link>
               );
@@ -83,17 +98,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Right Status & Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <div
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-xs font-medium"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-xs font-medium whitespace-nowrap shrink-0"
               title="Daily reviews / Anti-burnout cap"
             >
-              <Flame className="w-3.5 h-3.5 text-vermilion" />
+              <Flame className="w-3.5 h-3.5 text-vermilion shrink-0" />
               <span>
                 {prefs.reviewsToday}/{prefs.dailyReviewCap}
               </span>
               {stats.dueCount > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-vermilion/15 text-vermilion font-semibold">
+                <span className="ml-1 px-2 py-0.5 rounded-full bg-vermilion/15 text-vermilion font-semibold whitespace-nowrap leading-tight">
                   {stats.dueCount} due
                 </span>
               )}
@@ -145,8 +160,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Settings className="w-4 h-4" />
             </button>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="hidden md:inline-flex xl:hidden p-2 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
+
+        {/* Tablet / Narrow Desktop Dropdown Menu */}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.nav
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18 }}
+              className="hidden md:block xl:hidden overflow-hidden border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+            >
+              <div className="max-w-6xl mx-auto px-4 py-3 grid grid-cols-4 gap-2">
+                {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+                  const active = pathname === href;
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setMenuOpen(false)}
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-vermilion text-white shadow-xs'
+                          : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </motion.nav>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* Main Content */}
@@ -166,16 +225,97 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
+      {/* Mobile More Popup */}
+      <AnimatePresence>
+        {moreOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMoreOpen(false)}
+              className="md:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+              className="md:hidden fixed bottom-20 inset-x-4 z-50 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 shadow-2xl"
+            >
+              <div className="grid grid-cols-3 gap-2">
+                {MOBILE_MORE_ITEMS.map(({ href, label, icon: Icon }) => {
+                  const active = pathname === href;
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setMoreOpen(false)}
+                      className={`flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl text-xs font-semibold transition-colors ${
+                        active
+                          ? 'bg-vermilion text-white shadow-sm'
+                          : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span>{label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
       {/* Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md">
-        <div className="grid grid-cols-7 h-16">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        <div className="grid grid-cols-5 h-16 items-center">
+          {MOBILE_LEFT_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                  active ? 'text-vermilion' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+
+          {/* Center More Button */}
+          <div className="flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((o) => !o)}
+              aria-label={moreOpen ? 'Close more modes' : 'Open more modes'}
+              aria-expanded={moreOpen}
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-md transition-all active:scale-95 ${
+                moreOpen || MOBILE_MORE_ITEMS.some((item) => item.href === pathname)
+                  ? 'bg-vermilion text-white'
+                  : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              <motion.div
+                animate={{ rotate: moreOpen ? 90 : 0 }}
+                transition={{ duration: 0.18 }}
+              >
+                {moreOpen ? <X className="w-5 h-5" /> : <LayoutGrid className="w-5 h-5" />}
+              </motion.div>
+            </button>
+          </div>
+
+          {MOBILE_RIGHT_ITEMS.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
                   active ? 'text-vermilion' : 'text-[var(--text-secondary)]'
                 }`}
               >
