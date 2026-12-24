@@ -86,7 +86,10 @@ export function KanaRushGame() {
     setGameOver(false);
     setPlaying(true);
     spawnTile();
-    setTimeout(() => inputRef.current?.focus(), 50);
+    if (inputRef.current) {
+      inputRef.current.readOnly = false;
+      inputRef.current.focus({ preventScroll: true });
+    }
   };
 
   useEffect(() => {
@@ -183,24 +186,24 @@ export function KanaRushGame() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-2.5 sm:space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Kana Rush Arcade</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight">Kana Rush Arcade</h1>
+          <p className="hidden sm:block text-sm text-[var(--text-secondary)]">
             Type the Romaji before the falling wooden emas cross the vermilion line.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {(['hiragana', 'katakana', 'both'] as const).map((s) => (
             <button
               key={s}
               type="button"
               disabled={playing}
               onClick={() => setScript(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize border transition-colors ${
+              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold capitalize border transition-colors ${
                 script === s
                   ? 'bg-vermilion text-white border-vermilion'
                   : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
@@ -213,52 +216,57 @@ export function KanaRushGame() {
       </div>
 
       {/* HUD */}
-      <div className="grid grid-cols-4 gap-3">
-        <div className="p-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
-          <span className="text-[11px] text-[var(--text-secondary)] block">Score</span>
-          <span className="text-xl font-bold">{score}</span>
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+        <div className="px-2.5 py-1.5 sm:p-3 rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+          <span className="text-[10px] sm:text-[11px] text-[var(--text-secondary)] block">Score</span>
+          <span className="text-base sm:text-xl font-bold">{score}</span>
         </div>
-        <div className="p-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
-          <span className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+        <div className="px-2.5 py-1.5 sm:p-3 rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+          <span className="text-[10px] sm:text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
             <Flame className="w-3 h-3 text-vermilion" /> Combo
           </span>
           <motion.span
             key={combo}
             initial={{ scale: 1.25 }}
             animate={{ scale: 1 }}
-            className="text-xl font-bold inline-block text-vermilion"
+            className="text-base sm:text-xl font-bold inline-block text-vermilion"
           >
             {combo}x
           </motion.span>
         </div>
-        <div className="p-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
-          <span className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+        <div className="px-2.5 py-1.5 sm:p-3 rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+          <span className="text-[10px] sm:text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
             <Heart className="w-3 h-3 text-vermilion" /> Lives
           </span>
-          <span className="text-xl font-bold">{lives}</span>
+          <span className="text-base sm:text-xl font-bold">{lives}</span>
         </div>
-        <div className="p-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
-          <span className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+        <div className="px-2.5 py-1.5 sm:p-3 rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+          <span className="text-[10px] sm:text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
             <Trophy className="w-3 h-3 text-amber-wash" /> Best
           </span>
-          <span className="text-xl font-bold">{Math.max(score, prefs.highScoreArcade)}</span>
+          <span className="text-base sm:text-xl font-bold">{Math.max(score, prefs.highScoreArcade)}</span>
         </div>
       </div>
 
       {/* Arena */}
-      <div className="relative h-[420px] rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden shadow-inner">
+      <div
+        onClick={() => {
+          if (playing) inputRef.current?.focus({ preventScroll: true });
+        }}
+        className="relative h-[calc(100dvh-330px)] min-h-[210px] max-h-[420px] sm:h-[420px] rounded-2xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden shadow-inner"
+      >
         {/* Danger Line */}
-        <div className="absolute bottom-8 inset-x-0 border-t-2 border-dashed border-vermilion/60 pointer-events-none" />
+        <div className="absolute bottom-6 sm:bottom-8 inset-x-0 border-t-2 border-dashed border-vermilion/60 pointer-events-none" />
 
         {/* Falling Ema Plaques */}
         {tiles.map((t) => (
           <div
             key={t.uid}
             style={{ left: `${t.x}%`, top: `${t.y}%` }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-16 h-20 rounded-t-xl rounded-b-lg bg-[#E9D8B8] dark:bg-[#3A3224] border-2 border-[#B89B6A] shadow-md flex flex-col items-center justify-center select-none pointer-events-none"
+            className="absolute -translate-x-1/2 -translate-y-1/2 w-13 h-16 sm:w-16 sm:h-20 rounded-t-xl rounded-b-lg bg-[#E9D8B8] dark:bg-[#3A3224] border-2 border-[#B89B6A] shadow-md flex flex-col items-center justify-center select-none pointer-events-none"
           >
-            <div className="w-2 h-2 rounded-full bg-vermilion/80 mb-0.5" />
-            <span className="font-kana text-3xl font-bold text-sumi dark:text-[#F4F0E8]">
+            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-vermilion/80 mb-0.5" />
+            <span className="font-kana text-2xl sm:text-3xl font-bold text-sumi dark:text-[#F4F0E8]">
               {t.kana.kana}
             </span>
           </div>
@@ -282,17 +290,17 @@ export function KanaRushGame() {
 
         {/* Start / Game Over Overlay */}
         {!playing && (
-          <div className="absolute inset-0 bg-[var(--bg-canvas)]/80 backdrop-blur-xs flex flex-col items-center justify-center gap-4 p-6 text-center">
+          <div className="absolute inset-0 bg-[var(--bg-canvas)]/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2.5 sm:gap-4 p-4 sm:p-6 text-center">
             {gameOver ? (
               <>
-                <h2 className="text-2xl font-bold">Game Over!</h2>
-                <p className="text-sm text-[var(--text-secondary)]">
+                <h2 className="text-xl sm:text-2xl font-bold">Game Over!</h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
                   Final Score: <strong className="text-[var(--text-primary)]">{score}</strong>
                 </p>
                 <button
                   type="button"
                   onClick={startGame}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-vermilion text-white font-semibold shadow-md hover:opacity-95"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-vermilion text-white font-semibold shadow-md hover:opacity-95"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Play Again
@@ -300,17 +308,17 @@ export function KanaRushGame() {
               </>
             ) : (
               <>
-                <div className="w-16 h-16 rounded-2xl bg-vermilion/15 text-vermilion flex items-center justify-center font-kana text-3xl font-bold">
+                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-vermilion/15 text-vermilion flex items-center justify-center font-kana text-2xl sm:text-3xl font-bold">
                   祭
                 </div>
-                <h2 className="text-xl font-bold">Ready for Kana Rush?</h2>
+                <h2 className="text-lg sm:text-xl font-bold">Ready for Kana Rush?</h2>
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-sm">
                   Type the matching Romaji for each falling plaque — no Enter key needed.
                 </p>
                 <button
                   type="button"
                   onClick={startGame}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-vermilion text-white font-semibold shadow-md hover:opacity-95"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-vermilion text-white font-semibold shadow-md hover:opacity-95"
                 >
                   <Play className="w-4 h-4" />
                   Start Rush
@@ -326,13 +334,16 @@ export function KanaRushGame() {
         <input
           ref={inputRef}
           type="text"
+          inputMode="text"
           value={typed}
-          disabled={!playing}
+          readOnly={!playing}
           onChange={(e) => handleInputChange(e.target.value)}
           placeholder={playing ? 'Type romaji here...' : 'Press Start Rush to play'}
           autoComplete="off"
           autoCapitalize="none"
-          className="w-full max-w-md px-5 py-3.5 rounded-2xl border-2 border-[var(--border-subtle)] bg-[var(--bg-card)] text-center text-lg font-semibold focus:outline-none focus:border-vermilion disabled:opacity-50"
+          autoCorrect="off"
+          spellCheck={false}
+          className="w-full max-w-md px-4 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl border-2 border-[var(--border-subtle)] bg-[var(--bg-card)] text-center text-base sm:text-lg font-semibold focus:outline-none focus:border-vermilion read-only:opacity-50"
         />
       </div>
     </div>
