@@ -10,6 +10,7 @@ import {
   MousePointerClick,
   Play,
   RotateCcw,
+  Share2,
   Sparkles,
   Trophy,
   Volume2,
@@ -20,6 +21,8 @@ import { ALL_KANA, KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
 import { getMasteryLevel } from '@/lib/fsrs';
+import { ShareStatsModal } from '@/components/share/ShareStatsModal';
+import type { ShareCardPayload } from '@/lib/share-card';
 import type { KanaCategory, KanaCharacter, ScriptType } from '@/types/kana';
 
 type PoolCategory = 'gojuon' | 'dakuten' | 'yoon' | 'all';
@@ -94,6 +97,8 @@ export function KanaRushGame() {
   const [banner, setBanner] = useState<string | null>(null);
   const [feverActive, setFeverActive] = useState(false);
   const [slowActive, setSlowActive] = useState(false);
+  const [isNewPb, setIsNewPb] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const pool = useMemo(
     () =>
@@ -304,6 +309,8 @@ export function KanaRushGame() {
     setClearedCount(0);
     setLives(MAX_LIVES);
     setTyped('');
+    setIsNewPb(false);
+    setShareOpen(false);
     setGameOver(false);
     setPlaying(true);
     spawnTile();
@@ -361,7 +368,9 @@ export function KanaRushGame() {
           setPlaying(false);
           setGameOver(true);
           setMissedKana(Array.from(stateRef.current.missedMap.values()));
-          if (stateRef.current.score > prefs.highScoreArcade) {
+          const beatHighScore = stateRef.current.score > prefs.highScoreArcade;
+          setIsNewPb(beatHighScore);
+          if (beatHighScore) {
             updatePrefs({ highScoreArcade: stateRef.current.score });
           }
           return;
@@ -833,14 +842,25 @@ export function KanaRushGame() {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={startGame}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-vermilion text-white font-semibold shadow-md hover:opacity-95"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  Play Again
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={startGame}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-vermilion text-white font-semibold shadow-md hover:opacity-95"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Play Again
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShareOpen(true)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl border border-indigo-ink/30 bg-indigo-ink/10 text-indigo-ink dark:text-blue-300 dark:border-blue-400/30 dark:bg-blue-400/10 font-semibold shadow-xs hover:opacity-90 transition-opacity"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Share Stats
+                  </button>
+                </div>
               </>
             ) : (
               <>
@@ -915,6 +935,70 @@ export function KanaRushGame() {
           )}
         </motion.div>
       )}
+
+      <ShareStatsModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        payload={
+          gameOver
+            ? ({
+                game: 'kana-rush',
+                title: 'Kana Rush Run',
+                subtitle: `${
+                  script === 'both'
+                    ? 'Hiragana + Katakana'
+                    : script === 'hiragana'
+                      ? 'Hiragana'
+                      : 'Katakana'
+                } • ${
+                  category === 'all'
+                    ? 'All Kana'
+                    : category === 'gojuon'
+                      ? 'Gojūon'
+                      : category === 'dakuten'
+                        ? 'Dakuten'
+                        : 'Yōon'
+                } • ${inputMode === 'type' ? 'Type Mode' : 'Tap Mode'}`,
+                dateLabel: new Date().toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                }),
+                heroLabel: 'Final Score',
+                heroValue: score.toLocaleString(),
+                heroSubtext: `Best: ${Math.max(score, prefs.highScoreArcade).toLocaleString()}`,
+                isNewPb,
+                stats: [
+                  {
+                    label: 'Max Combo',
+                    value: `${maxCombo}x`,
+                    accent: 'vermilion',
+                  },
+                  {
+                    label: 'Plaques Cleared',
+                    value: `${clearedCount}`,
+                  },
+                  {
+                    label: 'Input Mode',
+                    value: inputMode === 'type' ? 'Keyboard' : 'Tap',
+                    accent: 'indigo',
+                  },
+                  {
+                    label: 'Missed Kana',
+                    value: `${missedKana.length}`,
+                    accent: missedKana.length === 0 ? 'moss' : undefined,
+                  },
+                ],
+                highlightBadge:
+                  missedKana.length > 0 ? 'MISSED KANA TO REVIEW' : undefined,
+                kanaSamples:
+                  missedKana.length > 0
+                    ? missedKana.slice(0, 8).map((k) => k.kana)
+                    : undefined,
+              } satisfies ShareCardPayload)
+            : null
+        }
+      />
     </div>
   );
 }

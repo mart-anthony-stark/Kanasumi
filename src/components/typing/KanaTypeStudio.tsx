@@ -12,6 +12,7 @@ import {
   Keyboard,
   RefreshCw,
   RotateCcw,
+  Share2,
   Sparkles,
   Target,
   Volume2,
@@ -21,6 +22,8 @@ import { Rating } from 'ts-fsrs';
 import { KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
+import { ShareStatsModal } from '@/components/share/ShareStatsModal';
+import type { ShareCardPayload } from '@/lib/share-card';
 import {
   generateKanaTokens,
   generateWordTokens,
@@ -89,6 +92,7 @@ export function KanaTypeStudio() {
   const [mistakeKeys, setMistakeKeys] = useState(0);
   const [mistakeMap, setMistakeMap] = useState<Record<string, number>>({});
   const [focused, setFocused] = useState(true);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -137,6 +141,7 @@ export function KanaTypeStudio() {
       setCorrectKeys(0);
       setMistakeKeys(0);
       setMistakeMap({});
+      setShareOpen(false);
       fsrsSyncedRef.current = false;
       tokenStartTimeRef.current = Date.now();
       setTimeout(() => {
@@ -1049,10 +1054,86 @@ export function KanaTypeStudio() {
                 <RotateCcw className="w-4 h-4" />
                 Repeat Same Set
               </button>
+
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl border border-indigo-ink/30 bg-indigo-ink/10 text-indigo-ink dark:text-blue-300 dark:border-blue-400/30 dark:bg-blue-400/10 font-semibold text-sm hover:opacity-90 transition-opacity"
+              >
+                <Share2 className="w-4 h-4" />
+                Share Stats
+              </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ShareStatsModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        payload={
+          runStats
+            ? ({
+                game: 'kana-type',
+                title: 'Kana Typing Run',
+                subtitle: `${
+                  script === 'both'
+                    ? 'Hiragana + Katakana'
+                    : script === 'hiragana'
+                      ? 'Hiragana'
+                      : 'Katakana'
+                } • ${
+                  testMode === 'time'
+                    ? `${timeLimit}s Sprint`
+                    : testMode === 'count'
+                      ? `${countLimit} ${sourceMode === 'words' ? 'Words' : 'Kana'}`
+                      : 'Zen Mode'
+                }`,
+                dateLabel: new Date().toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                }),
+                heroLabel: 'Speed (KPM)',
+                heroValue: `${runStats.kpm}`,
+                heroSubtext: `${runStats.wpm} Romaji WPM`,
+                isNewPb: runStats.isNewPb,
+                stats: [
+                  {
+                    label: 'Accuracy',
+                    value: `${runStats.accuracy}%`,
+                    accent: runStats.accuracy >= 95 ? 'moss' : undefined,
+                  },
+                  {
+                    label: 'Kana Cleared',
+                    value: `${runStats.correctTokens}`,
+                  },
+                  {
+                    label: 'Best Combo',
+                    value: `${runStats.bestCombo}x`,
+                    accent: 'indigo',
+                  },
+                  {
+                    label: 'Elapsed',
+                    value: `${runStats.elapsedSec}s`,
+                  },
+                ],
+                highlightBadge:
+                  runStats.mistakeKeystrokes === 0
+                    ? '★ Zero Mistakes — Clean Run'
+                    : runStats.troubleKanaIds.length > 0
+                      ? 'TROUBLE KANA TO DRILL'
+                      : undefined,
+                kanaSamples:
+                  runStats.troubleKanaIds.length > 0
+                    ? runStats.troubleKanaIds
+                        .map((t) => KANA_BY_ID[t.kanaId]?.kana)
+                        .filter((v): v is string => Boolean(v))
+                    : undefined,
+              } satisfies ShareCardPayload)
+            : null
+        }
+      />
     </div>
   );
 }
