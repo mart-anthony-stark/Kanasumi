@@ -16,6 +16,7 @@ import {
   ROADMAP_STAGES,
   type RoadmapStage,
 } from '@/data/roadmap';
+import { SAMPLE_CONVERSATIONS } from '@/data/conversations';
 import { useProgress } from '@/context/ProgressContext';
 import { GuidedStageModal } from './GuidedStageModal';
 import {
@@ -164,17 +165,28 @@ export function RoadmapJourney() {
           const isNext = !allComplete && nextRecommendedStage.id === stage.id;
           const bestScore = roadmapProgress.stageBestScores[stage.id];
 
-          // Compute live FSRS progress for this stage's kana
+          // Compute live FSRS progress for this stage's kana, or stats for conversation/number stages
+          const isConversationStage = Boolean(stage.conversationIds && stage.conversationIds.length > 0);
+          const isNumberStage = Boolean(stage.numberStage);
+          const stageConversations = isConversationStage
+            ? SAMPLE_CONVERSATIONS.filter((c) => stage.conversationIds!.includes(c.id))
+            : [];
+          const totalDialogueLines = stageConversations.reduce((acc, c) => acc + c.turns.length, 0);
+
           let seenInStage = 0;
           let masteredInStage = 0;
           for (const kid of stage.kanaIds) {
             if (progressMap[kid] && progressMap[kid].reps > 0) seenInStage++;
             if (getMastery(kid) === 'mastered') masteredInStage++;
           }
-          const stageKanaPct =
-            stage.kanaIds.length > 0
-              ? Math.round((seenInStage / stage.kanaIds.length) * 100)
-              : 0;
+          const stageProgressPct =
+            isConversationStage || isNumberStage
+              ? isCompleted
+                ? 100
+                : 0
+              : stage.kanaIds.length > 0
+                ? Math.round((seenInStage / stage.kanaIds.length) * 100)
+                : 0;
 
           const isLeft = index % 2 === 0;
           const connectorDirection = isLeft ? 'left-to-right' : 'right-to-left';
@@ -266,19 +278,29 @@ export function RoadmapJourney() {
                         {stage.description}
                       </p>
 
-                      {/* Mini Kana Mastery Bar */}
+                      {/* Mini Mastery Bar */}
                       <div className="pt-1 flex items-center gap-3">
                         <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               isCompleted ? 'bg-moss' : 'bg-vermilion'
                             }`}
-                            style={{ width: `${stageKanaPct}%` }}
+                            style={{ width: `${stageProgressPct}%` }}
                           />
                         </div>
                         <span className="text-[11px] text-[var(--text-secondary)] shrink-0">
-                          {hydrated ? `${seenInStage}/${stage.kanaIds.length} seen` : '—'}
-                          {hydrated && masteredInStage > 0 ? ` · ${masteredInStage} mastered` : ''}
+                          {isConversationStage ? (
+                            `${stageConversations.length} dialogues · ${totalDialogueLines} lines`
+                          ) : isNumberStage ? (
+                            stage.numberStage === 'basic'
+                              ? '0–99 · 2 combination rules'
+                              : '100–10,000+ · sound rules'
+                          ) : (
+                            <>
+                              {hydrated ? `${seenInStage}/${stage.kanaIds.length} seen` : '—'}
+                              {hydrated && masteredInStage > 0 ? ` · ${masteredInStage} mastered` : ''}
+                            </>
+                          )}
                         </span>
                       </div>
                     </div>

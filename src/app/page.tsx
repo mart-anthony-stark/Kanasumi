@@ -8,6 +8,7 @@ import {
   BookOpen,
   Compass,
   Grid3X3,
+  Hash,
   Keyboard,
   Languages,
   MessageSquareText,
@@ -77,6 +78,13 @@ const MODES = [
     desc: 'Practice everyday phrases, full sentences, and a directory of sample conversations in pure Kana.',
     icon: MessageSquareText,
     accent: 'text-vermilion bg-vermilion/10',
+  },
+  {
+    href: '/numbers',
+    title: 'Japanese Numbers & Hiragana',
+    desc: 'Learn 0–10,000+, see how numbers combine step-by-step, and master irregular sound changes.',
+    icon: Hash,
+    accent: 'text-indigo-ink dark:text-blue-300 bg-indigo-ink/10',
   },
 ];
 

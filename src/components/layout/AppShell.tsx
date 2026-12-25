@@ -6,10 +6,12 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
+  ChevronDown,
   Compass,
   Download,
   Flame,
   Grid3X3,
+  Hash,
   Keyboard,
   Languages,
   LayoutGrid,
@@ -39,11 +41,14 @@ const NAV_ITEMS = [
   { href: '/arcade', label: 'Kana Rush', icon: Zap },
   { href: '/decoder', label: 'Decoder', icon: Languages },
   { href: '/phrases', label: 'Phrases', icon: MessageSquareText },
+  { href: '/numbers', label: 'Numbers', icon: Hash },
 ];
 
 const MOBILE_LEFT_ITEMS = NAV_ITEMS.slice(0, 2); // Home, Roadmap
 const MOBILE_RIGHT_ITEMS = NAV_ITEMS.slice(2, 4); // Matrix, Practice
-const MOBILE_MORE_ITEMS = NAV_ITEMS.slice(4); // Dojo, KanaType, Kana Rush, Decoder, Phrases
+const MOBILE_MORE_ITEMS = NAV_ITEMS.slice(4); // Dojo, KanaType, Kana Rush, Decoder, Phrases, Numbers
+const DESKTOP_PRIMARY_ITEMS = NAV_ITEMS.slice(0, 7); // Home .. Kana Rush
+const DESKTOP_MORE_ITEMS = NAV_ITEMS.slice(7); // Decoder, Phrases, Numbers
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -52,11 +57,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
+  const desktopMoreRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMenuOpen(false);
     setMoreOpen(false);
+    setDesktopMoreOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!desktopMoreOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (desktopMoreRef.current && !desktopMoreRef.current.contains(e.target as Node)) {
+        setDesktopMoreOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDesktopMoreOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [desktopMoreOpen]);
 
   const toggleTheme = () => {
     const isDark = document.documentElement.classList.contains('dark');
@@ -67,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col overflow-x-clip">
       {/* Top Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl 2xl:max-w-screen-2xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             <div className="w-9 h-9 rounded-xl bg-vermilion text-white flex items-center justify-center font-kana font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
               あ
@@ -81,14 +107,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-xl">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          <nav className="hidden xl:flex items-center gap-0.5 bg-[var(--bg-subtle)] p-1 rounded-xl">
+            {DESKTOP_PRIMARY_ITEMS.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
               return (
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
                     active
                       ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -99,6 +125,77 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
+
+            {/* Inline on 2xl+, grouped in More dropdown on xl */}
+            {DESKTOP_MORE_ITEMS.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`hidden 2xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+                    active
+                      ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {label}
+                </Link>
+              );
+            })}
+
+            <div ref={desktopMoreRef} className="relative 2xl:hidden">
+              <button
+                type="button"
+                onClick={() => setDesktopMoreOpen((o) => !o)}
+                aria-expanded={desktopMoreOpen}
+                aria-haspopup="menu"
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+                  desktopMoreOpen || DESKTOP_MORE_ITEMS.some((item) => item.href === pathname)
+                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>More</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${desktopMoreOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              <AnimatePresence>
+                {desktopMoreOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                    transition={{ duration: 0.14 }}
+                    role="menu"
+                    className="absolute right-0 mt-2 w-44 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1.5 shadow-lg z-50"
+                  >
+                    {DESKTOP_MORE_ITEMS.map(({ href, label, icon: Icon }) => {
+                      const active = pathname === href;
+                      return (
+                        <Link
+                          key={href}
+                          href={href}
+                          role="menuitem"
+                          onClick={() => setDesktopMoreOpen(false)}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                            active
+                              ? 'bg-vermilion text-white'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span>{label}</span>
+                        </Link>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </nav>
 
           {/* Right Status & Controls */}
