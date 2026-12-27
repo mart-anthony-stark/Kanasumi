@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   Award,
@@ -18,6 +19,7 @@ import {
 } from '@/data/roadmap';
 import { SAMPLE_CONVERSATIONS } from '@/data/conversations';
 import { useProgress } from '@/context/ProgressContext';
+import { updateQueryParams } from '@/lib/navigation';
 import { GuidedStageModal } from './GuidedStageModal';
 import {
   LandmarkIllustration,
@@ -27,8 +29,29 @@ import {
 } from './RoadScenery';
 
 export function RoadmapJourney() {
+  const searchParams = useSearchParams();
   const { roadmapProgress, progressMap, getMastery, stats, hydrated } = useProgress();
-  const [activeStage, setActiveStage] = useState<RoadmapStage | null>(null);
+  const stageParam = searchParams.get('stage');
+  const activeStage = useMemo(
+    () => ROADMAP_STAGES.find((s) => s.id === stageParam) ?? null,
+    [stageParam]
+  );
+  const openedViaPushRef = useRef(false);
+
+  const openStage = (stage: RoadmapStage) => {
+    if (updateQueryParams({ stage: stage.id }, 'push')) {
+      openedViaPushRef.current = true;
+    }
+  };
+
+  const closeStage = () => {
+    if (openedViaPushRef.current) {
+      openedViaPushRef.current = false;
+      window.history.back();
+    } else {
+      updateQueryParams({ stage: null }, 'replace');
+    }
+  };
 
   const completedSet = useMemo(
     () => new Set(roadmapProgress.completedStageIds),
@@ -52,9 +75,9 @@ export function RoadmapJourney() {
     if (!activeStage) return;
     const idx = ROADMAP_STAGES.findIndex((s) => s.id === activeStage.id);
     if (idx >= 0 && idx + 1 < ROADMAP_STAGES.length) {
-      setActiveStage(ROADMAP_STAGES[idx + 1]);
+      updateQueryParams({ stage: ROADMAP_STAGES[idx + 1].id }, 'replace');
     } else {
-      setActiveStage(null);
+      closeStage();
     }
   };
 
@@ -80,7 +103,7 @@ export function RoadmapJourney() {
           <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveStage(nextRecommendedStage)}
+              onClick={() => openStage(nextRecommendedStage)}
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-vermilion text-white font-semibold text-sm shadow-md hover:opacity-95 transition-opacity"
             >
               <Play className="w-4 h-4" />
@@ -215,7 +238,7 @@ export function RoadmapJourney() {
               >
                 <button
                   type="button"
-                  onClick={() => setActiveStage(stage)}
+                  onClick={() => openStage(stage)}
                   className={`group relative w-full md:w-[62%] text-left rounded-3xl border p-5 transition-all hover:-translate-y-0.5 shadow-xs ${
                     isNext
                       ? 'border-vermilion bg-[var(--bg-card)] ring-2 ring-vermilion/20 shadow-md'
@@ -332,7 +355,7 @@ export function RoadmapJourney() {
           activeStage !== null &&
           ROADMAP_STAGES.findIndex((s) => s.id === activeStage.id) < ROADMAP_STAGES.length - 1
         }
-        onClose={() => setActiveStage(null)}
+        onClose={closeStage}
         onGoNextStage={handleGoNextStage}
       />
     </div>

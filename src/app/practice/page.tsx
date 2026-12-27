@@ -1,14 +1,27 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { BookOpen, Shuffle } from 'lucide-react';
 import { LookAlikeShowdown } from '@/components/practice/LookAlikeShowdown';
 import { MicroSession } from '@/components/practice/MicroSession';
+import { updateQueryParams } from '@/lib/navigation';
 import type { ScriptType } from '@/types/kana';
 
-export default function PracticePage() {
-  const [tab, setTab] = useState<'sprint' | 'lookalike'>('sprint');
-  const [scriptFilter, setScriptFilter] = useState<ScriptType | 'both'>('both');
+function PracticeContent() {
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab') === 'lookalike' ? 'lookalike' : 'sprint';
+  const scriptParam = searchParams.get('script');
+  const scriptFilter: ScriptType | 'both' =
+    scriptParam === 'hiragana' || scriptParam === 'katakana' ? scriptParam : 'both';
+
+  const setTab = (next: 'sprint' | 'lookalike') => {
+    updateQueryParams({ tab: next === 'sprint' ? null : next }, 'push');
+  };
+
+  const setScriptFilter = (s: ScriptType | 'both') => {
+    updateQueryParams({ script: s === 'both' ? null : s }, 'replace');
+  };
 
   return (
     <div className="space-y-3 sm:space-y-6">
@@ -73,5 +86,17 @@ export default function PracticePage() {
         <LookAlikeShowdown />
       )}
     </div>
+  );
+}
+
+export default function PracticePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-96 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] animate-pulse" />
+      }
+    >
+      <PracticeContent />
+    </Suspense>
   );
 }

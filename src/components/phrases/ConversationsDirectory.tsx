@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   ChevronRight,
   Eye,
   EyeOff,
+  Layers,
   MapPin,
   MessageCircle,
   Play,
@@ -16,7 +18,10 @@ import {
   Volume2,
 } from 'lucide-react';
 import { SAMPLE_CONVERSATIONS } from '@/data/conversations';
+import { getTurnBreakdown } from '@/data/breakdowns';
 import { audioEngine } from '@/lib/audio';
+import { updateQueryParams } from '@/lib/navigation';
+import { WordBreakdownModal, type BreakdownModalItem } from './WordBreakdownModal';
 import type { ConversationCategory, SampleConversation } from '@/types/kana';
 
 const CONVERSATION_CATEGORIES: ('All' | ConversationCategory)[] = [
@@ -29,12 +34,16 @@ const CONVERSATION_CATEGORIES: ('All' | ConversationCategory)[] = [
 ];
 
 export function ConversationsDirectory() {
+  const searchParams = useSearchParams();
+  const selectedId = searchParams.get('conv');
+  const openedViaPushRef = useRef(false);
+
   const [category, setCategory] = useState<'All' | ConversationCategory>('All');
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recallMode, setRecallMode] = useState(false);
   const [revealedTurns, setRevealedTurns] = useState<Record<string, boolean>>({});
   const [playingTurnIndex, setPlayingTurnIndex] = useState<number | null>(null);
+  const [selectedTurnIndex, setSelectedTurnIndex] = useState<number | null>(null);
   const isPlayingAllRef = useRef(false);
 
   const filtered = useMemo(() => {
@@ -68,6 +77,17 @@ export function ConversationsDirectory() {
   };
 
   useEffect(() => {
+    isPlayingAllRef.current = false;
+    setPlayingTurnIndex(null);
+    audioEngine.stopSpeaking();
+    setRevealedTurns({});
+    setSelectedTurnIndex(null);
+    if (!selectedId) {
+      openedViaPushRef.current = false;
+    }
+  }, [selectedId]);
+
+  useEffect(() => {
     return () => {
       isPlayingAllRef.current = false;
       audioEngine.stopSpeaking();
@@ -77,7 +97,19 @@ export function ConversationsDirectory() {
   const handleOpenConversation = (id: string) => {
     stopPlayback();
     setRevealedTurns({});
-    setSelectedId(id);
+    if (updateQueryParams({ tab: 'conversations', conv: id }, 'push')) {
+      openedViaPushRef.current = true;
+    }
+  };
+
+  const handleBackToDirectory = () => {
+    stopPlayback();
+    if (openedViaPushRef.current) {
+      openedViaPushRef.current = false;
+      window.history.back();
+    } else {
+      updateQueryParams({ tab: 'conversations', conv: null }, 'push');
+    }
   };
 
   const handlePlayAll = () => {
@@ -114,6 +146,22 @@ export function ConversationsDirectory() {
     setRevealedTurns((prev) => ({ ...prev, [turnId]: !prev[turnId] }));
   };
 
+  const selectedTurnModalItem: BreakdownModalItem | null = useMemo(() => {
+    if (!selectedConversation || selectedTurnIndex === null) return null;
+    const turn = selectedConversation.turns[selectedTurnIndex];
+    if (!turn) return null;
+    return {
+      id: turn.id,
+      japanese: turn.japanese,
+      romaji: turn.romaji,
+      english: turn.english,
+      speaker: turn.speaker,
+      category: selectedConversation.title,
+      note: turn.note,
+      breakdown: getTurnBreakdown(turn),
+    };
+  }, [selectedConversation, selectedTurnIndex]);
+
   if (selectedConversation) {
     const isPlayingAll = playingTurnIndex !== null;
 
@@ -123,10 +171,7 @@ export function ConversationsDirectory() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => {
-              stopPlayback();
-              setSelectedId(null);
-            }}
+            onClick={handleBackToDirectory}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs sm:text-sm font-semibold hover:border-vermilion/60 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -242,18 +287,34 @@ export function ConversationsDirectory() {
                       {turn.speaker}
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        stopPlayback();
-                        audioEngine.speak(turn.japanese);
-                      }}
-                      className="p-1.5 rounded-lg bg-vermilion/10 text-vermilion hover:bg-vermilion hover:text-white transition-colors"
-                      aria-label={`Listen to ${turn.speaker}`}
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          stopPlayback();
+                          setSelectedTurnIndex(idx);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-vermilion hover:bg-vermilion/10 text-[11px] font-semibold transition-colors"
+                        aria-label={`Word breakdown for ${turn.speaker}`}
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        Breakdown
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          stopPlayback();
+                          audioEngine.speak(turn.japanese);
+                        }}
+                        className="p-1.5 rounded-lg bg-vermilion/10 text-vermilion hover:bg-vermilion hover:text-white transition-colors"
+                        aria-label={`Listen to ${turn.speaker}`}
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="font-kana text-lg sm:text-xl font-bold leading-relaxed break-words">
@@ -287,6 +348,29 @@ export function ConversationsDirectory() {
             );
           })}
         </div>
+
+        <WordBreakdownModal
+          item={selectedTurnModalItem}
+          onClose={() => setSelectedTurnIndex(null)}
+          hasPrev={selectedTurnIndex !== null && selectedTurnIndex > 0}
+          hasNext={
+            selectedTurnIndex !== null &&
+            selectedTurnIndex < selectedConversation.turns.length - 1
+          }
+          onPrev={() => {
+            if (selectedTurnIndex !== null && selectedTurnIndex > 0) {
+              setSelectedTurnIndex(selectedTurnIndex - 1);
+            }
+          }}
+          onNext={() => {
+            if (
+              selectedTurnIndex !== null &&
+              selectedTurnIndex < selectedConversation.turns.length - 1
+            ) {
+              setSelectedTurnIndex(selectedTurnIndex + 1);
+            }
+          }}
+        />
       </div>
     );
   }

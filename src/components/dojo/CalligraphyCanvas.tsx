@@ -11,6 +11,10 @@ import type { KanaCharacter, StrokePoint, StrokeValidationResult } from '@/types
 interface CalligraphyCanvasProps {
   character: KanaCharacter;
   blindMode?: boolean;
+  compact?: boolean;
+  inlineFeedback?: boolean;
+  disabled?: boolean;
+  checkLabel?: string;
   onValidated?: (result: StrokeValidationResult) => void;
   onNext?: () => void;
 }
@@ -32,6 +36,10 @@ function getSvgPathFromStroke(stroke: number[][]): string {
 export function CalligraphyCanvas({
   character,
   blindMode = false,
+  compact = false,
+  inlineFeedback = false,
+  disabled = false,
+  checkLabel = 'Grade Brushwork',
   onValidated,
   onNext,
 }: CalligraphyCanvasProps) {
@@ -73,6 +81,7 @@ export function CalligraphyCanvas({
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (disabled) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setResult(null);
     const pt = toNormalizedPoint(e.clientX, e.clientY, e.pressure || 0.5);
@@ -80,7 +89,7 @@ export function CalligraphyCanvas({
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!activeStroke) return;
+    if (disabled || !activeStroke) return;
     const pt = toNormalizedPoint(e.clientX, e.clientY, e.pressure || 0.5);
     setActiveStroke((prev) => (prev ? [...prev, pt] : [pt]));
   };
@@ -147,7 +156,11 @@ export function CalligraphyCanvas({
   return (
     <div className="flex flex-col items-center gap-4 w-full">
       {/* Washi Paper Canvas */}
-      <div className="relative w-full max-w-[340px] aspect-square rounded-3xl border-2 border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-inner overflow-hidden touch-none">
+      <div
+        className={`relative w-full ${
+          compact ? 'max-w-[240px]' : 'max-w-[340px]'
+        } aspect-square rounded-3xl border-2 border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-inner overflow-hidden touch-none`}
+      >
         {/* Traditional 4-quadrant calligraphy grid */}
         <svg
           viewBox="0 0 100 100"
@@ -255,7 +268,7 @@ export function CalligraphyCanvas({
         <button
           type="button"
           onClick={handleUndo}
-          disabled={strokes.length === 0}
+          disabled={disabled || strokes.length === 0}
           className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-semibold disabled:opacity-40"
         >
           <Undo2 className="w-3.5 h-3.5" />
@@ -265,7 +278,7 @@ export function CalligraphyCanvas({
         <button
           type="button"
           onClick={handleClear}
-          disabled={strokes.length === 0}
+          disabled={disabled || strokes.length === 0}
           className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-semibold disabled:opacity-40"
         >
           <RotateCcw className="w-3.5 h-3.5" />
@@ -275,17 +288,33 @@ export function CalligraphyCanvas({
         <button
           type="button"
           onClick={handleCheck}
-          disabled={strokes.length === 0}
+          disabled={disabled || strokes.length === 0}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-vermilion text-white text-xs font-semibold shadow-sm hover:opacity-95 disabled:opacity-40 transition-opacity"
         >
           <Check className="w-3.5 h-3.5" />
-          Grade Brushwork
+          {checkLabel}
         </button>
       </div>
 
+      {/* Inline Feedback (when embedded in modals/quizzes) */}
+      {inlineFeedback && result && (
+        <div
+          className={`w-full max-w-sm rounded-2xl border px-3.5 py-2.5 text-xs text-center space-y-1 ${
+            result.passed
+              ? 'border-moss/40 bg-moss/10 text-moss dark:text-emerald-300'
+              : 'border-amber-wash/40 bg-amber-wash/10 text-[var(--text-primary)]'
+          }`}
+        >
+          <div className="font-bold">
+            {result.passed ? 'Great brushwork!' : 'Keep refining'} · Score: {result.score}%
+          </div>
+          <p className="text-[11px] text-[var(--text-secondary)]">{result.feedback}</p>
+        </div>
+      )}
+
       {/* Validation Result Modal */}
       <AnimatePresence>
-        {result && (
+        {!inlineFeedback && result && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

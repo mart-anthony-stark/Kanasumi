@@ -333,8 +333,8 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     chapterTitle: 'Sharp Eyes & Brush',
     title: 'Calligraphy & Stroke Check',
     subtitle: 'Brush Memory Checkpoint',
-    description: 'Reinforce recognition with stroke-order awareness and test your recall on classic brush shapes.',
-    tip: 'Try writing these characters in the Calligraphy Dojo to lock in muscle memory!',
+    description: 'Practice stroke order in Learn mode and prove your brush memory by writing classic kana shapes from recall.',
+    tip: 'Use "Practice Writing" in Learn mode to watch the animated stroke order, then write each kana from memory in the Quiz!',
     badgeKana: 'あ',
     kanaIds: [
       'hira_a', 'hira_ki', 'hira_tsu', 'hira_fu', 'hira_mu',

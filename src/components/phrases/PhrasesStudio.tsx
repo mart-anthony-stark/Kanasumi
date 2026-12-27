@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { BookOpen, Eye, EyeOff, MessageSquareText, Search, Sparkles, Volume2 } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, Layers, MessageSquareText, Search, Sparkles, Volume2 } from 'lucide-react';
 import { COMMON_PHRASES } from '@/data/phrases';
 import { SAMPLE_CONVERSATIONS } from '@/data/conversations';
+import { getPhraseBreakdown } from '@/data/breakdowns';
 import { audioEngine } from '@/lib/audio';
+import { updateQueryParams } from '@/lib/navigation';
 import { ConversationsDirectory } from './ConversationsDirectory';
+import { WordBreakdownModal, type BreakdownModalItem } from './WordBreakdownModal';
 import type { PhraseCategory, ScriptType } from '@/types/kana';
 
 const CATEGORIES: ('All' | PhraseCategory)[] = [
@@ -22,13 +26,27 @@ type StudioTab = 'phrases' | 'conversations';
 type KindFilter = 'all' | 'phrases' | 'sentences';
 
 export function PhrasesStudio() {
-  const [tab, setTab] = useState<StudioTab>('phrases');
+  const searchParams = useSearchParams();
+  const convParam = searchParams.get('conv');
+  const tabParam = searchParams.get('tab');
+  const tab: StudioTab =
+    tabParam === 'conversations' || Boolean(convParam) ? 'conversations' : 'phrases';
+
+  const setTab = (nextTab: StudioTab) => {
+    if (nextTab === 'conversations') {
+      updateQueryParams({ tab: 'conversations', conv: null }, 'push');
+    } else {
+      updateQueryParams({ tab: null, conv: null }, 'push');
+    }
+  };
+
   const [script, setScript] = useState<ScriptType>('hiragana');
   const [category, setCategory] = useState<'All' | PhraseCategory>('All');
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [search, setSearch] = useState('');
   const [recallMode, setRecallMode] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+  const [selectedPhraseId, setSelectedPhraseId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -49,6 +67,26 @@ export function PhrasesStudio() {
   const toggleReveal = (id: string) => {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
+
+  const selectedIndex = useMemo(
+    () => (selectedPhraseId ? filtered.findIndex((p) => p.id === selectedPhraseId) : -1),
+    [filtered, selectedPhraseId]
+  );
+
+  const selectedModalItem: BreakdownModalItem | null = useMemo(() => {
+    if (selectedIndex < 0 || selectedIndex >= filtered.length) return null;
+    const p = filtered[selectedIndex];
+    return {
+      id: p.id,
+      japanese: p.japanese,
+      romaji: p.romaji,
+      english: p.meaning,
+      category: p.category,
+      badge: p.kind === 'sentence' ? 'Sentence' : p.script === 'hiragana' ? 'Hiragana' : 'Katakana',
+      note: p.note,
+      breakdown: getPhraseBreakdown(p),
+    };
+  }, [filtered, selectedIndex]);
 
   return (
     <div className="space-y-6">
@@ -266,17 +304,31 @@ export function PhrasesStudio() {
                             </span>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            audioEngine.speak(phrase.japanese);
-                          }}
-                          className="p-1.5 rounded-lg bg-vermilion/10 text-vermilion hover:bg-vermilion hover:text-white transition-colors shrink-0"
-                          aria-label={`Listen to ${phrase.japanese}`}
-                        >
-                          <Volume2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedPhraseId(phrase.id);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-vermilion hover:bg-vermilion/10 text-[11px] font-semibold transition-colors"
+                            aria-label={`Word breakdown for ${phrase.japanese}`}
+                          >
+                            <Layers className="w-3.5 h-3.5" />
+                            Breakdown
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              audioEngine.speak(phrase.japanese);
+                            }}
+                            className="p-1.5 rounded-lg bg-vermilion/10 text-vermilion hover:bg-vermilion hover:text-white transition-colors shrink-0"
+                            aria-label={`Listen to ${phrase.japanese}`}
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="font-kana text-xl sm:text-2xl font-bold tracking-wide leading-snug pt-1 break-words">
@@ -311,6 +363,23 @@ export function PhrasesStudio() {
               })}
             </div>
           )}
+
+          <WordBreakdownModal
+            item={selectedModalItem}
+            onClose={() => setSelectedPhraseId(null)}
+            hasPrev={selectedIndex > 0}
+            hasNext={selectedIndex >= 0 && selectedIndex < filtered.length - 1}
+            onPrev={() => {
+              if (selectedIndex > 0) {
+                setSelectedPhraseId(filtered[selectedIndex - 1].id);
+              }
+            }}
+            onNext={() => {
+              if (selectedIndex >= 0 && selectedIndex < filtered.length - 1) {
+                setSelectedPhraseId(filtered[selectedIndex + 1].id);
+              }
+            }}
+          />
         </>
       )}
     </div>

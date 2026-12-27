@@ -7,6 +7,7 @@ import { Rating } from 'ts-fsrs';
 import { ALL_KANA, KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
+import { updateQueryParams } from '@/lib/navigation';
 import type { ScriptType, StrokeValidationResult } from '@/types/kana';
 import { CalligraphyCanvas } from './CalligraphyCanvas';
 
@@ -58,6 +59,7 @@ export function DojoWorkspace() {
     const nextIdx = (currentIdx + delta + scriptList.length) % scriptList.length;
     const next = scriptList[nextIdx];
     setSelectedId(next.id);
+    updateQueryParams({ kana: next.id }, 'replace');
     audioEngine.speak(next.kana);
   };
 
@@ -83,7 +85,10 @@ export function DojoWorkspace() {
                 onClick={() => {
                   setScript(s);
                   const first = gojuonList.find((k) => k.script === s);
-                  if (first) setSelectedId(first.id);
+                  if (first) {
+                    setSelectedId(first.id);
+                    updateQueryParams({ kana: first.id }, 'replace');
+                  }
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
                   script === s

@@ -120,6 +120,13 @@ export type PhraseCategory =
 
 export type PhraseKind = 'word' | 'phrase' | 'sentence';
 
+export interface WordToken {
+  kana: string;
+  romaji: string;
+  meaning: string;
+  role?: string;
+}
+
 export interface CommonPhrase {
   id: string;
   japanese: string;
@@ -129,6 +136,7 @@ export interface CommonPhrase {
   category: PhraseCategory;
   kind?: PhraseKind;
   note?: string;
+  breakdown?: WordToken[];
 }
 
 export type ConversationCategory =
@@ -146,6 +154,7 @@ export interface ConversationTurn {
   romaji: string;
   english: string;
   note?: string;
+  breakdown?: WordToken[];
 }
 
 export interface SampleConversation {

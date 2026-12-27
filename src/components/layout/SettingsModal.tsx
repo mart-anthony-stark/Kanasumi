@@ -15,6 +15,7 @@ import {
 import { useProgress } from '@/context/ProgressContext';
 import { usePwaInstall } from '@/components/pwa/usePwaInstall';
 import { audioEngine } from '@/lib/audio';
+import { useModalHistory } from '@/lib/navigation';
 
 interface SettingsModalProps {
   open: boolean;
@@ -33,6 +34,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const { prefs, updatePrefs, resetAllProgress } = useProgress();
   const { canInstall, isInstalled, promptInstall } = usePwaInstall();
   const [confirmReset, setConfirmReset] = useState(false);
+
+  useModalHistory(open, onClose, 'settings');
 
   if (!open) return null;
 

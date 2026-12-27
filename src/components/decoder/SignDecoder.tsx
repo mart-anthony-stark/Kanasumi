@@ -1,22 +1,35 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { CheckCircle2, ChevronRight, Sparkles, Volume2 } from 'lucide-react';
 import { DECODER_SCENES } from '@/data/scenes';
 import { audioEngine } from '@/lib/audio';
+import { updateQueryParams } from '@/lib/navigation';
 import type { DecoderItem } from '@/types/kana';
 
 export function SignDecoder() {
-  const [sceneId, setSceneId] = useState(DECODER_SCENES[0].id);
-  const [selectedItem, setSelectedItem] = useState<DecoderItem>(DECODER_SCENES[0].items[0]);
+  const searchParams = useSearchParams();
+  const sceneParam = searchParams.get('scene');
+  const signParam = searchParams.get('sign');
+
+  const scene = useMemo(
+    () => DECODER_SCENES.find((s) => s.id === sceneParam) ?? DECODER_SCENES[0],
+    [sceneParam]
+  );
+
+  const selectedItem = useMemo(
+    () => scene.items.find((i) => i.id === signParam) ?? scene.items[0],
+    [scene, signParam]
+  );
+
   const [revealedSyllables, setRevealedSyllables] = useState<Record<number, boolean>>({});
   const [decodedIds, setDecodedIds] = useState<Record<string, boolean>>({});
 
-  const scene = useMemo(
-    () => DECODER_SCENES.find((s) => s.id === sceneId) ?? DECODER_SCENES[0],
-    [sceneId]
-  );
+  useEffect(() => {
+    setRevealedSyllables({});
+  }, [scene.id, selectedItem.id]);
 
   const decodedInScene = useMemo(
     () => scene.items.filter((item) => decodedIds[item.id]).length,
@@ -24,14 +37,15 @@ export function SignDecoder() {
   );
 
   const selectScene = (id: string) => {
-    setSceneId(id);
-    const next = DECODER_SCENES.find((s) => s.id === id) ?? DECODER_SCENES[0];
-    setSelectedItem(next.items[0]);
+    updateQueryParams(
+      { scene: id === DECODER_SCENES[0].id ? null : id, sign: null },
+      'push'
+    );
     setRevealedSyllables({});
   };
 
   const selectSign = (item: DecoderItem) => {
-    setSelectedItem(item);
+    updateQueryParams({ sign: item.id }, 'replace');
     setRevealedSyllables({});
     audioEngine.speak(item.japanese);
   };

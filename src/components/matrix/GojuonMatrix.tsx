@@ -1,17 +1,20 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Volume2 } from 'lucide-react';
 import {
   DAKUTEN_ROWS,
   getKanaByScriptAndCategory,
   GOJUON_ROWS,
+  KANA_BY_ID,
   VOWEL_COLUMNS,
   YOON_ROWS,
 } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
+import { updateQueryParams } from '@/lib/navigation';
 import type { KanaCategory, KanaCharacter, ScriptType } from '@/types/kana';
 import { KanaDetailModal } from './KanaDetailModal';
 
@@ -22,10 +25,42 @@ const CATEGORY_TABS: { id: KanaCategory; label: string }[] = [
 ];
 
 export function GojuonMatrix() {
-  const [script, setScript] = useState<ScriptType>('hiragana');
-  const [category, setCategory] = useState<KanaCategory>('gojuon');
-  const [selected, setSelected] = useState<KanaCharacter | null>(null);
+  const searchParams = useSearchParams();
+  const scriptParam = searchParams.get('script');
+  const categoryParam = searchParams.get('category');
+  const kanaParam = searchParams.get('kana');
+
+  const script: ScriptType = scriptParam === 'katakana' ? 'katakana' : 'hiragana';
+  const category: KanaCategory =
+    categoryParam === 'dakuten' || categoryParam === 'yoon' ? categoryParam : 'gojuon';
+  const selected = kanaParam ? KANA_BY_ID[kanaParam] ?? null : null;
+  const openedViaPushRef = useRef(false);
+
   const { getMastery } = useProgress();
+
+  const setScript = (s: ScriptType) => {
+    updateQueryParams({ script: s === 'hiragana' ? null : s }, 'replace');
+  };
+
+  const setCategory = (c: KanaCategory) => {
+    updateQueryParams({ category: c === 'gojuon' ? null : c }, 'replace');
+  };
+
+  const openModal = (char: KanaCharacter) => {
+    audioEngine.speak(char.kana);
+    if (updateQueryParams({ kana: char.id }, 'push')) {
+      openedViaPushRef.current = true;
+    }
+  };
+
+  const closeModal = () => {
+    if (openedViaPushRef.current) {
+      openedViaPushRef.current = false;
+      window.history.back();
+    } else {
+      updateQueryParams({ kana: null }, 'replace');
+    }
+  };
 
   const items = useMemo(
     () => getKanaByScriptAndCategory(script, category),
@@ -72,7 +107,7 @@ export function GojuonMatrix() {
     const target = orderedItems[index];
     if (!target) return;
     audioEngine.speak(target.kana);
-    setSelected(target);
+    updateQueryParams({ kana: target.id }, 'replace');
   };
 
   return (
@@ -183,10 +218,7 @@ export function GojuonMatrix() {
                   layout
                   whileHover={{ y: -2, scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
-                  onClick={() => {
-                    audioEngine.speak(char.kana);
-                    setSelected(char);
-                  }}
+                  onClick={() => openModal(char)}
                   className={`group relative h-20 sm:h-24 rounded-2xl border p-2 flex flex-col items-center justify-center transition-colors shadow-xs hover:border-vermilion/60 ${auraClass}`}
                 >
                   <motion.span
@@ -212,10 +244,15 @@ export function GojuonMatrix() {
 
       <KanaDetailModal
         character={selected}
-        onClose={() => setSelected(null)}
+        onClose={closeModal}
         onSelectCharacter={(c) => {
-          setScript(c.script);
-          setSelected(c);
+          updateQueryParams(
+            {
+              script: c.script === 'hiragana' ? null : c.script,
+              kana: c.id,
+            },
+            'replace'
+          );
         }}
         hasPrev={hasPrev}
         hasNext={hasNext}

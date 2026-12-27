@@ -13,6 +13,7 @@ import {
   EyeOff,
   MapPin,
   MessageCircle,
+  PenTool,
   Play,
   RotateCcw,
   Sparkles,
@@ -27,6 +28,7 @@ import { SAMPLE_CONVERSATIONS } from '@/data/conversations';
 import type { RoadmapStage } from '@/data/roadmap';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
+import { CalligraphyCanvas } from '@/components/dojo/CalligraphyCanvas';
 import {
   CORE_NUMBERS,
   NUMBER_RULES,
@@ -52,6 +54,7 @@ export function GuidedStageModal({
   const { prefs, recordReview, completeRoadmapStage } = useProgress();
   const [phase, setPhase] = useState<LessonPhase>('study');
   const [studyIndex, setStudyIndex] = useState(0);
+  const [showWritePractice, setShowWritePractice] = useState(false);
 
   // Quiz state
   const [quizQueue, setQuizQueue] = useState<KanaCharacter[]>([]);
@@ -127,6 +130,7 @@ export function GuidedStageModal({
     stopConvPlayback();
     setPhase('study');
     setStudyIndex(0);
+    setShowWritePractice(false);
     setConvIndex(0);
     setRecallMode(false);
     setRevealedTurns({});
@@ -144,7 +148,19 @@ export function GuidedStageModal({
   const currentQuizKana = quizQueue[quizIndex];
   const currentConvQuizTurn = convQuizQueue[quizIndex];
   const currentNumberQuizTarget = numberQuizQueue[quizIndex];
-  const quizMode: 'type' | 'audio' = quizIndex % 3 === 2 ? 'audio' : 'type';
+  const canWriteQuiz = Boolean(currentQuizKana && currentQuizKana.category !== 'yoon');
+  const quizMode: 'type' | 'audio' | 'write' =
+    stage?.id === 'dojo-checkpoint' && canWriteQuiz
+      ? 'write'
+      : canWriteQuiz
+      ? quizIndex % 4 === 1
+        ? 'write'
+        : quizIndex % 4 === 3
+        ? 'audio'
+        : 'type'
+      : quizIndex % 3 === 2
+      ? 'audio'
+      : 'type';
 
   // Auto-play audio on audio quiz cards or focus input on type cards
   useEffect(() => {
@@ -159,7 +175,7 @@ export function GuidedStageModal({
       return;
     }
     if (!currentQuizKana) return;
-    if (quizMode === 'audio') {
+    if (quizMode === 'audio' || quizMode === 'write') {
       audioEngine.speak(currentQuizKana.kana);
     } else {
       setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 40);
@@ -343,7 +359,7 @@ export function GuidedStageModal({
     }, isCorrect ? 650 : 1200);
   };
 
-  const submitAnswer = async (isCorrect: boolean) => {
+  const submitAnswer = async (isCorrect: boolean, strokeAccuracy?: number) => {
     if (!currentQuizKana || feedback !== 'idle') return;
     const elapsed = Date.now() - startTimeRef.current;
 
@@ -352,11 +368,11 @@ export function GuidedStageModal({
       audioEngine.playWoodblock(results.filter((r) => r.correct).length);
       audioEngine.speak(currentQuizKana.kana);
       const rating = elapsed < 2500 ? Rating.Easy : Rating.Good;
-      await recordReview(currentQuizKana.id, rating, elapsed);
+      await recordReview(currentQuizKana.id, rating, elapsed, strokeAccuracy);
     } else {
       setFeedback('wrong');
       audioEngine.playMiss();
-      await recordReview(currentQuizKana.id, Rating.Again, elapsed);
+      await recordReview(currentQuizKana.id, Rating.Again, elapsed, strokeAccuracy);
     }
 
     const nextResults = [...results, { id: currentQuizKana.id, correct: isCorrect, ms: elapsed }];
@@ -794,14 +810,30 @@ export function GuidedStageModal({
                       <div className="text-2xl font-extrabold text-vermilion">
                         {currentStudyKana.romaji[0]}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => audioEngine.speak(currentStudyKana.kana)}
-                        className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold hover:bg-vermilion/10 hover:text-vermilion transition-colors"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" />
-                        Listen
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <button
+                          type="button"
+                          onClick={() => audioEngine.speak(currentStudyKana.kana)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold hover:bg-vermilion/10 hover:text-vermilion transition-colors"
+                        >
+                          <Volume2 className="w-3.5 h-3.5" />
+                          Listen
+                        </button>
+                        {currentStudyKana.category !== 'yoon' && (
+                          <button
+                            type="button"
+                            onClick={() => setShowWritePractice((w) => !w)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                              showWritePractice
+                                ? 'bg-vermilion text-white'
+                                : 'bg-[var(--bg-subtle)] hover:bg-vermilion/10 hover:text-vermilion'
+                            }`}
+                          >
+                            <PenTool className="w-3.5 h-3.5" />
+                            {showWritePractice ? 'Hide Writing' : 'Practice Writing'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -833,6 +865,17 @@ export function GuidedStageModal({
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
                   {currentStudyKana.mnemonic.story}
                 </p>
+
+                {showWritePractice && currentStudyKana.category !== 'yoon' && (
+                  <div className="pt-2 border-t border-[var(--border-subtle)]">
+                    <CalligraphyCanvas
+                      key={`study-write-${currentStudyKana.id}`}
+                      character={currentStudyKana}
+                      compact
+                      inlineFeedback
+                    />
+                  </div>
+                )}
 
                 {currentStudyKana.sampleWords[0] && (
                   <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs">
@@ -1049,7 +1092,11 @@ export function GuidedStageModal({
             <div className="flex items-center justify-between gap-4">
               <span className="text-xs font-semibold text-[var(--text-secondary)]">
                 Question {quizIndex + 1} of {quizQueue.length} ·{' '}
-                {quizMode === 'type' ? 'Type Romaji' : 'Listen & Pick'}
+                {quizMode === 'type'
+                  ? 'Type Romaji'
+                  : quizMode === 'write'
+                  ? 'Write Kana'
+                  : 'Listen & Pick'}
               </span>
               <div className="w-28 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                 <div
@@ -1101,6 +1148,40 @@ export function GuidedStageModal({
                     Check Answer
                   </button>
                 </form>
+              </div>
+            ) : quizMode === 'write' ? (
+              <div className="text-center space-y-3">
+                <div className="space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Write the {currentQuizKana.script} for
+                  </span>
+                  <div className="flex items-center justify-center gap-2.5">
+                    <span className="text-3xl font-extrabold text-vermilion">
+                      {currentQuizKana.romaji[0]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => audioEngine.speak(currentQuizKana.kana)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-vermilion"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                      Hear
+                    </button>
+                  </div>
+                </div>
+
+                <CalligraphyCanvas
+                  key={`quiz-write-${quizIndex}-${currentQuizKana.id}`}
+                  character={currentQuizKana}
+                  blindMode
+                  compact
+                  inlineFeedback
+                  disabled={feedback !== 'idle'}
+                  checkLabel="Check Writing"
+                  onValidated={(res) => {
+                    void submitAnswer(res.passed, res.score);
+                  }}
+                />
               </div>
             ) : (
               <div className="text-center space-y-4">

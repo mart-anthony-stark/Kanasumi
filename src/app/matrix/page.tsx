@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import { GojuonMatrix } from '@/components/matrix/GojuonMatrix';
 
 export default function MatrixPage() {
@@ -9,7 +10,13 @@ export default function MatrixPage() {
           Toggle between Hiragana and Katakana, inspect mastery auras, and explore visual morphing mnemonics.
         </p>
       </div>
-      <GojuonMatrix />
+      <Suspense
+        fallback={
+          <div className="h-96 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] animate-pulse" />
+        }
+      >
+        <GojuonMatrix />
+      </Suspense>
     </div>
   );
 }

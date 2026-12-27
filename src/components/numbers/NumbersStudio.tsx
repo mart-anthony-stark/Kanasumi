@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -20,6 +21,7 @@ import {
   convertToJapaneseNumber,
 } from '@/lib/japanese-numbers';
 import { audioEngine } from '@/lib/audio';
+import { updateQueryParams } from '@/lib/navigation';
 
 type NumbersTab = 'builder' | 'rules' | 'quiz';
 
@@ -61,7 +63,15 @@ function generateQuizQuestion(difficulty: 'basic' | 'intermediate' | 'full'): Qu
 }
 
 export function NumbersStudio() {
-  const [tab, setTab] = useState<NumbersTab>('builder');
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const tab: NumbersTab =
+    tabParam === 'rules' || tabParam === 'quiz' ? tabParam : 'builder';
+
+  const setTab = (next: NumbersTab) => {
+    updateQueryParams({ tab: next === 'builder' ? null : next }, 'push');
+  };
+
   const [inputValue, setInputValue] = useState<string>('2465');
   const [showKanji, setShowKanji] = useState(true);
   const [showRomaji, setShowRomaji] = useState(true);

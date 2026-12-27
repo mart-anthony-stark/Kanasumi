@@ -18,6 +18,7 @@ import {
   type ShareCardPayload,
   type ShareCardTheme,
 } from '@/lib/share-card';
+import { useModalHistory } from '@/lib/navigation';
 
 interface ShareStatsModalProps {
   open: boolean;
@@ -45,6 +46,8 @@ export function ShareStatsModal({ open, onClose, payload }: ShareStatsModalProps
   const [copied, setCopied] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
+
+  useModalHistory(open, onClose, 'share-stats');
 
   // Sync default theme to current dark mode when opening
   useEffect(() => {
