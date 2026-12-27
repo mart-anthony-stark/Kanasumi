@@ -2,11 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, EyeOff, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Ear, EyeOff, Target, Volume2 } from 'lucide-react';
 import { Rating } from 'ts-fsrs';
 import { ALL_KANA, KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
+import { isCardDue } from '@/lib/fsrs';
 import { updateQueryParams } from '@/lib/navigation';
 import type { ScriptType, StrokeValidationResult } from '@/types/kana';
 import { CalligraphyCanvas } from './CalligraphyCanvas';
@@ -23,6 +24,9 @@ export function DojoWorkspace() {
   const [script, setScript] = useState<ScriptType>('hiragana');
   const [selectedId, setSelectedId] = useState<string>('hira_a');
   const [blindRecall, setBlindRecall] = useState(false);
+  const [listenAndDraw, setListenAndDraw] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [queueMode, setQueueMode] = useState<'all' | 'weakest'>('all');
   const { recordReview, progressMap } = useProgress();
 
   useEffect(() => {
@@ -32,10 +36,29 @@ export function DojoWorkspace() {
     }
   }, [initialId]);
 
-  const scriptList = useMemo(
-    () => gojuonList.filter((k) => k.script === script),
-    [gojuonList, script]
-  );
+  const scriptList = useMemo(() => {
+    const base = gojuonList.filter((k) => k.script === script);
+    if (
+      selectedId &&
+      KANA_BY_ID[selectedId] &&
+      KANA_BY_ID[selectedId].script === script &&
+      !base.some((k) => k.id === selectedId)
+    ) {
+      base.unshift(KANA_BY_ID[selectedId]);
+    }
+    if (queueMode === 'all') return base;
+    const now = new Date();
+    return [...base].sort((a, b) => {
+      const pa = progressMap[a.id];
+      const pb = progressMap[b.id];
+      const dueA = pa && pa.reps > 0 && isCardDue(pa, now) ? 1 : 0;
+      const dueB = pb && pb.reps > 0 && isCardDue(pb, now) ? 1 : 0;
+      if (dueA !== dueB) return dueB - dueA;
+      const accA = pa?.strokeAccuracy ?? 0;
+      const accB = pb?.strokeAccuracy ?? 0;
+      return accA - accB;
+    });
+  }, [gojuonList, script, selectedId, queueMode, progressMap]);
 
   const currentIdx = Math.max(
     0,
@@ -44,6 +67,7 @@ export function DojoWorkspace() {
   const character = scriptList[currentIdx] ?? scriptList[0];
 
   const handleValidated = async (res: StrokeValidationResult) => {
+    setRevealed(true);
     const rating =
       res.score >= 85
         ? Rating.Easy
@@ -59,6 +83,7 @@ export function DojoWorkspace() {
     const nextIdx = (currentIdx + delta + scriptList.length) % scriptList.length;
     const next = scriptList[nextIdx];
     setSelectedId(next.id);
+    setRevealed(false);
     updateQueryParams({ kana: next.id }, 'replace');
     audioEngine.speak(next.kana);
   };
@@ -76,7 +101,7 @@ export function DojoWorkspace() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex p-1 rounded-xl bg-[var(--bg-subtle)]">
             {(['hiragana', 'katakana'] as const).map((s) => (
               <button
@@ -84,6 +109,7 @@ export function DojoWorkspace() {
                 type="button"
                 onClick={() => {
                   setScript(s);
+                  setRevealed(false);
                   const first = gojuonList.find((k) => k.script === s);
                   if (first) {
                     setSelectedId(first.id);
@@ -100,6 +126,44 @@ export function DojoWorkspace() {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setQueueMode((m) => (m === 'all' ? 'weakest' : 'all'))}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+              queueMode === 'weakest'
+                ? 'bg-vermilion text-white border-vermilion'
+                : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            }`}
+            title="Sort by FSRS due status and lowest brush accuracy"
+          >
+            <Target className="w-3.5 h-3.5" />
+            {queueMode === 'weakest' ? 'Due / Weakest' : 'All Order'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setListenAndDraw((v) => {
+                const next = !v;
+                if (next) {
+                  setBlindRecall(true);
+                  setRevealed(false);
+                  audioEngine.speak(character.kana);
+                }
+                return next;
+              });
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+              listenAndDraw
+                ? 'bg-indigo-ink text-white border-indigo-ink'
+                : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            }`}
+            title="Audio-only prompt: listen and draw from memory"
+          >
+            <Ear className="w-3.5 h-3.5" />
+            Listen &amp; Draw
+          </button>
 
           <button
             type="button"
@@ -132,7 +196,7 @@ export function DojoWorkspace() {
             </button>
 
             <div className="flex items-center gap-3">
-              {!blindRecall && (
+              {(!blindRecall || revealed) && (
                 <span className="font-kana text-4xl font-bold">{character.kana}</span>
               )}
               <div className="text-left">
@@ -141,11 +205,13 @@ export function DojoWorkspace() {
                   onClick={() => audioEngine.speak(character.kana)}
                   className="inline-flex items-center gap-1.5 text-lg font-bold uppercase hover:text-vermilion transition-colors"
                 >
-                  {character.romaji[0]}
+                  {listenAndDraw && !revealed ? 'Listen & Draw' : character.romaji[0]}
                   <Volume2 className="w-4 h-4 text-vermilion" />
                 </button>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  {character.mnemonic.keyword} · Best Brush: {cardProg?.strokeAccuracy ?? 0}%
+                  {listenAndDraw && !revealed
+                    ? 'Tap audio, then draw from memory'
+                    : `${character.mnemonic.keyword} · Best Brush: ${cardProg?.strokeAccuracy ?? 0}%`}
                 </p>
               </div>
             </div>
@@ -176,21 +242,33 @@ export function DojoWorkspace() {
           <div className="grid grid-cols-5 gap-1.5 max-h-[420px] overflow-y-auto pr-1">
             {scriptList.map((item) => {
               const active = item.id === character.id;
+              const acc = progressMap[item.id]?.strokeAccuracy ?? 0;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => {
                     setSelectedId(item.id);
+                    setRevealed(false);
+                    updateQueryParams({ kana: item.id }, 'replace');
                     audioEngine.speak(item.kana);
                   }}
-                  className={`h-12 rounded-xl font-kana text-lg font-bold border transition-all ${
+                  className={`relative h-12 rounded-xl font-kana text-lg font-bold border transition-all ${
                     active
                       ? 'bg-vermilion text-white border-vermilion shadow-xs'
                       : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] hover:border-vermilion/50'
                   }`}
                 >
                   {item.kana}
+                  {acc > 0 && (
+                    <span
+                      className={`absolute bottom-0.5 right-1 text-[9px] font-sans font-semibold ${
+                        active ? 'text-white/85' : acc >= 75 ? 'text-moss' : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {acc}%
+                    </span>
+                  )}
                 </button>
               );
             })}

@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight, PenTool, Volume2, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, PenTool, Sparkles, Volume2, X } from 'lucide-react';
+import { Rating } from 'ts-fsrs';
 import { KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
-import type { KanaCharacter } from '@/types/kana';
+import type { KanaCharacter, StrokeValidationResult } from '@/types/kana';
+import { CalligraphyCanvas } from '@/components/dojo/CalligraphyCanvas';
 import { MnemonicMorphCard } from './MnemonicMorphCard';
 
 interface KanaDetailModalProps {
@@ -29,7 +31,12 @@ export function KanaDetailModal({
   hasPrev = false,
   hasNext = false,
 }: KanaDetailModalProps) {
-  const { getMastery, progressMap } = useProgress();
+  const { getMastery, progressMap, recordReview } = useProgress();
+  const [practiceWriting, setPracticeWriting] = useState(false);
+
+  useEffect(() => {
+    setPracticeWriting(false);
+  }, [character?.id]);
 
   useEffect(() => {
     if (!character) return;
@@ -47,6 +54,18 @@ export function KanaDetailModal({
   const counterpart = KANA_BY_ID[character.counterpartId];
   const mastery = getMastery(character.id);
   const prog = progressMap[character.id];
+
+  const handleWritingValidated = async (res: StrokeValidationResult) => {
+    const rating =
+      res.score >= 85
+        ? Rating.Easy
+        : res.score >= 65
+        ? Rating.Good
+        : res.score >= 45
+        ? Rating.Hard
+        : Rating.Again;
+    await recordReview(character.id, rating, 3000, res.score);
+  };
 
   return (
     <AnimatePresence>
@@ -95,18 +114,65 @@ export function KanaDetailModal({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-xl hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
-              aria-label="Close detail modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPracticeWriting((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                  practiceWriting
+                    ? 'bg-indigo-ink text-white border-indigo-ink'
+                    : 'bg-vermilion text-white border-vermilion hover:opacity-95'
+                }`}
+              >
+                {practiceWriting ? (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Overview
+                  </>
+                ) : (
+                  <>
+                    <PenTool className="w-3.5 h-3.5" />
+                    Practice Writing
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2 rounded-xl hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                aria-label="Close detail modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
-          {/* Mnemonic Morph Stage */}
-          <MnemonicMorphCard character={character} />
+          {practiceWriting ? (
+            <div className="py-2 space-y-3">
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] px-1">
+                <span>
+                  Trace <strong className="font-kana text-[var(--text-primary)]">{character.kana}</strong> ({character.romaji[0]}) · {character.strokePaths.length} stroke{character.strokePaths.length > 1 ? 's' : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => audioEngine.speak(character.kana)}
+                  className="inline-flex items-center gap-1 font-semibold text-vermilion hover:underline"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  Listen
+                </button>
+              </div>
+              <CalligraphyCanvas
+                character={character}
+                compact
+                inlineFeedback
+                onValidated={handleWritingValidated}
+              />
+            </div>
+          ) : (
+            <>
+              {/* Mnemonic Morph Stage */}
+              <MnemonicMorphCard character={character} />
 
           {/* Counterpart & Stats */}
           <div className="grid grid-cols-2 gap-3 mt-4">
@@ -162,6 +228,8 @@ export function KanaDetailModal({
                 ))}
               </div>
             </div>
+          )}
+            </>
           )}
 
           {/* Action CTA */}

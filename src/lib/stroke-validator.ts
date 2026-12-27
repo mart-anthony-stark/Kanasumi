@@ -147,10 +147,23 @@ export function validateCalligraphy(
     feedback = `Expected ${expectedStrokes} stroke${expectedStrokes > 1 ? 's' : ''}, but drew ${actualStrokes}. Watch the ghost guide!`;
   } else if (finalScore >= 85) {
     feedback = 'Masterful brushwork! Clean proportions and stroke direction.';
-  } else if (finalScore >= 60) {
-    feedback = 'Nice form! Keep practicing for sharper balance and flow.';
   } else {
-    feedback = 'Close! Follow the animated ghost guide for stroke direction and placement.';
+    let weakestIdx = 0;
+    let weakestScore = perStrokeScores[0] ?? 100;
+    for (let i = 1; i < perStrokeScores.length; i++) {
+      if (perStrokeScores[i] < weakestScore) {
+        weakestScore = perStrokeScores[i];
+        weakestIdx = i;
+      }
+    }
+    if (finalScore >= 60) {
+      feedback =
+        weakestScore < 65
+          ? `Nice form! Refine stroke #${weakestIdx + 1} (${weakestScore}%) for sharper balance.`
+          : 'Nice form! Keep practicing for sharper balance and flow.';
+    } else {
+      feedback = `Focus on stroke #${weakestIdx + 1} (${weakestScore}%) — follow the animated ghost guide for direction and placement.`;
+    }
   }
 
   return {

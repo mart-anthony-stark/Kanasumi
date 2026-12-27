@@ -234,9 +234,18 @@ export function CalligraphyCanvas({
           onPointerCancel={handlePointerUp}
           className="relative z-10 w-full h-full cursor-crosshair touch-none select-none"
         >
-          {renderedStrokes.map((d, idx) => (
-            <path key={idx} d={d} fill="currentColor" />
-          ))}
+          {renderedStrokes.map((d, idx) => {
+            let strokeFill = 'currentColor';
+            if (result && !activeStroke) {
+              const sScore = result.perStrokeScores[idx];
+              if (sScore === undefined || sScore < 60) {
+                strokeFill = '#E04F33';
+              } else if (sScore >= 75) {
+                strokeFill = '#4A7C59';
+              }
+            }
+            return <path key={idx} d={d} fill={strokeFill} />;
+          })}
         </svg>
 
         {/* Stroke Counter Badge */}
@@ -399,6 +408,26 @@ export function CalligraphyCanvas({
               >
                 {result.feedback}
               </motion.p>
+
+              {/* Per-Stroke Score Breakdown */}
+              {result.perStrokeScores.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {result.perStrokeScores.map((s, idx) => (
+                    <span
+                      key={idx}
+                      className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
+                        s >= 75
+                          ? 'bg-moss/15 text-moss dark:text-emerald-300'
+                          : s >= 60
+                          ? 'bg-amber-wash/15 text-amber-wash'
+                          : 'bg-vermilion/15 text-vermilion'
+                      }`}
+                    >
+                      #{idx + 1}: {s}%
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {/* Actions */}
               <motion.div

@@ -17,12 +17,15 @@ import {
   clearRoadmapProgress,
   DEFAULT_PREFERENCES,
   DEFAULT_ROADMAP_PROGRESS,
+  exportAllData,
+  importAllData,
   loadAllProgress,
   loadPreferences,
   loadRoadmapProgress,
   saveCardProgress,
   savePreferences,
   saveRoadmapProgress,
+  type KanaSumiBackup,
 } from '@/lib/storage';
 import type { MasteryLevel, RoadmapProgress, UserCardProgress, UserPreferences } from '@/types/kana';
 
@@ -47,6 +50,8 @@ interface ProgressContextValue {
   completeRoadmapStage: (stageId: string, score: number) => void;
   updatePrefs: (patch: Partial<UserPreferences>) => void;
   resetAllProgress: () => Promise<void>;
+  exportBackup: () => Promise<KanaSumiBackup>;
+  importBackup: (raw: unknown) => Promise<void>;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
@@ -171,6 +176,19 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     updatePrefs({ reviewsToday: 0, highScoreArcade: 0 });
   }, [updatePrefs]);
 
+  const exportBackup = useCallback(async () => {
+    return exportAllData();
+  }, []);
+
+  const importBackup = useCallback(async (raw: unknown) => {
+    const restored = await importAllData(raw);
+    setProgressMap(restored.progress);
+    setPrefs(restored.prefs);
+    setRoadmapProgress(restored.roadmap);
+    audioEngine.setEnabled(restored.prefs.soundEnabled);
+    audioEngine.setTtsRate(restored.prefs.ttsRate);
+  }, []);
+
   const getMastery = useCallback(
     (kanaId: string) => getMasteryLevel(progressMap[kanaId]),
     [progressMap]
@@ -208,6 +226,8 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       completeRoadmapStage,
       updatePrefs,
       resetAllProgress,
+      exportBackup,
+      importBackup,
     }),
     [
       progressMap,
@@ -220,6 +240,8 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       completeRoadmapStage,
       updatePrefs,
       resetAllProgress,
+      exportBackup,
+      importBackup,
     ]
   );
 

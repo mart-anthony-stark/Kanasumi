@@ -9,11 +9,12 @@ import { ALL_KANA, KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
 import { audioEngine } from '@/lib/audio';
 import { buildMicroSessionQueue } from '@/lib/fsrs';
-import type { KanaCharacter, ScriptType } from '@/types/kana';
+import type { KanaCategory, KanaCharacter, ScriptType } from '@/types/kana';
 
 interface MicroSessionProps {
   customIds?: string[];
   scriptFilter?: ScriptType | 'both';
+  categoryFilter?: KanaCategory | 'all';
   sessionSize?: number;
   title?: string;
   onComplete?: () => void;
@@ -26,6 +27,7 @@ type DrillMode = 'type' | 'audio';
 export function MicroSession({
   customIds,
   scriptFilter = 'both',
+  categoryFilter = 'gojuon',
   sessionSize = 10,
   title = 'FSRS Micro-Sprint',
   onComplete,
@@ -47,9 +49,15 @@ export function MicroSession({
     if (customIds && customIds.length > 0) {
       ids = customIds;
     } else {
-      const pool = ALL_KANA.filter((k) =>
-        scriptFilter === 'both' ? k.category === 'gojuon' : k.script === scriptFilter && k.category === 'gojuon'
-      ).map((k) => k.id);
+      const pool = ALL_KANA.filter((k) => {
+        const scriptOk = scriptFilter === 'both' || k.script === scriptFilter;
+        if (!scriptOk) return false;
+        if (categoryFilter === 'all') return true;
+        if (categoryFilter === 'dakuten') {
+          return k.category === 'dakuten' || k.category === 'handakuten';
+        }
+        return k.category === categoryFilter;
+      }).map((k) => k.id);
       ids = buildMicroSessionQueue(pool, progressMap, sessionSize);
     }
     setQueue(ids);
@@ -84,9 +92,13 @@ export function MicroSession({
 
   const audioOptions = useMemo(() => {
     if (!currentKana) return [];
-    const others = ALL_KANA.filter(
+    const sameCategoryOthers = ALL_KANA.filter(
       (k) => k.script === currentKana.script && k.id !== currentKana.id && k.category === currentKana.category
     );
+    const sameScriptOthers = ALL_KANA.filter(
+      (k) => k.script === currentKana.script && k.id !== currentKana.id
+    );
+    const others = sameCategoryOthers.length >= 3 ? sameCategoryOthers : sameScriptOthers;
     const distractors: KanaCharacter[] = [];
     // Prioritize confusables as distractors
     for (const cid of currentKana.confusableIds) {

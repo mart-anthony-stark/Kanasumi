@@ -178,3 +178,79 @@ export function clearRoadmapProgress(): void {
     // ignore
   }
 }
+
+export interface KanaSumiBackup {
+  app: 'kanasumi';
+  version: 1;
+  exportedAt: string;
+  progress: Record<string, UserCardProgress>;
+  prefs: UserPreferences;
+  roadmap: RoadmapProgress;
+}
+
+export async function exportAllData(): Promise<KanaSumiBackup> {
+  const progress = await loadAllProgress();
+  const prefs = loadPreferences();
+  const roadmap = loadRoadmapProgress();
+  return {
+    app: 'kanasumi',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    progress,
+    prefs,
+    roadmap,
+  };
+}
+
+export async function importAllData(raw: unknown): Promise<{
+  progress: Record<string, UserCardProgress>;
+  prefs: UserPreferences;
+  roadmap: RoadmapProgress;
+}> {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('Invalid backup file: expected a JSON object.');
+  }
+  const data = raw as Partial<KanaSumiBackup>;
+  if (data.app !== 'kanasumi' || data.version !== 1) {
+    throw new Error('Unsupported backup format or version.');
+  }
+
+  const incomingProgress: Record<string, UserCardProgress> = {};
+  if (data.progress && typeof data.progress === 'object') {
+    for (const [key, val] of Object.entries(data.progress)) {
+      if (val && typeof val === 'object' && typeof val.kanaId === 'string') {
+        incomingProgress[key] = val;
+      }
+    }
+  }
+
+  const mergedPrefs: UserPreferences = {
+    ...DEFAULT_PREFERENCES,
+    ...(data.prefs && typeof data.prefs === 'object' ? data.prefs : {}),
+  };
+
+  const mergedRoadmap: RoadmapProgress = {
+    ...DEFAULT_ROADMAP_PROGRESS,
+    ...(data.roadmap && typeof data.roadmap === 'object' ? data.roadmap : {}),
+    completedStageIds: Array.isArray(data.roadmap?.completedStageIds)
+      ? data.roadmap.completedStageIds
+      : [],
+    stageBestScores:
+      data.roadmap?.stageBestScores && typeof data.roadmap.stageBestScores === 'object'
+        ? data.roadmap.stageBestScores
+        : {},
+  };
+
+  await clearAllProgress();
+  for (const card of Object.values(incomingProgress)) {
+    await saveCardProgress(card);
+  }
+  savePreferences(mergedPrefs);
+  saveRoadmapProgress(mergedRoadmap);
+
+  return {
+    progress: incomingProgress,
+    prefs: mergedPrefs,
+    roadmap: mergedRoadmap,
+  };
+}

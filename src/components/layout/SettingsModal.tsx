@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CheckCircle2,
   Download,
+  FileDown,
+  FileUp,
   Monitor,
   Moon,
   RotateCcw,
@@ -31,9 +33,47 @@ const SPEED_OPTIONS = [
 const CAP_OPTIONS = [20, 40, 60, 100];
 
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
-  const { prefs, updatePrefs, resetAllProgress } = useProgress();
+  const { prefs, updatePrefs, resetAllProgress, exportBackup, importBackup } = useProgress();
   const { canInstall, isInstalled, promptInstall } = usePwaInstall();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [backupStatus, setBackupStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = async () => {
+    try {
+      const backup = await exportBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kanasumi-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setBackupStatus({
+        type: 'ok',
+        text: `Exported ${Object.keys(backup.progress).length} cards.`,
+      });
+    } catch {
+      setBackupStatus({ type: 'err', text: 'Could not export backup.' });
+    }
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      await importBackup(parsed);
+      setBackupStatus({ type: 'ok', text: 'Backup restored successfully!' });
+    } catch (err) {
+      setBackupStatus({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Invalid backup JSON file.',
+      });
+    }
+  };
 
   useModalHistory(open, onClose, 'settings');
 
@@ -217,6 +257,52 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 </span>
               )}
             </div>
+          </div>
+
+          {/* Backup & Restore */}
+          <div className="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-sm font-semibold block">Backup &amp; Restore</span>
+                <span className="text-xs text-[var(--text-secondary)]">
+                  Save or transfer your FSRS &amp; roadmap progress as JSON
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void handleExport()}
+                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-subtle)] transition-colors"
+              >
+                <FileDown className="w-3.5 h-3.5 text-indigo-ink dark:text-blue-300" />
+                Export JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-subtle)] transition-colors"
+              >
+                <FileUp className="w-3.5 h-3.5 text-vermilion" />
+                Import JSON
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={(e) => void handleImportFile(e)}
+                className="hidden"
+              />
+            </div>
+            {backupStatus && (
+              <p
+                className={`text-xs font-medium ${
+                  backupStatus.type === 'ok' ? 'text-moss' : 'text-vermilion'
+                }`}
+              >
+                {backupStatus.text}
+              </p>
+            )}
           </div>
 
           {/* Reset Progress */}
