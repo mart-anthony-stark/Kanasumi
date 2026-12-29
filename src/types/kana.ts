@@ -135,6 +135,7 @@ export interface CommonPhrase {
   script: ScriptType;
   category: PhraseCategory;
   kind?: PhraseKind;
+  pitch?: string;
   note?: string;
   breakdown?: WordToken[];
 }

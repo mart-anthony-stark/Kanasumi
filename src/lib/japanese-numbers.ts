@@ -31,6 +31,7 @@ export interface CoreNumberEntry {
   kanji: string;
   hiragana: string;
   romaji: string;
+  pitch?: string;
   altHiragana?: string;
   altRomaji?: string;
   note?: string;
@@ -58,49 +59,54 @@ export const CORE_NUMBERS: CoreNumberEntry[] = [
     kanji: '〇 / 零',
     hiragana: 'れい',
     romaji: 'rei',
+    pitch: 'HL',
     altHiragana: 'ぜろ',
     altRomaji: 'zero',
     note: 'ぜろ (zero) is common in everyday speech; れい (rei) is used in math & formal contexts.',
   },
-  { num: 1, kanji: '一', hiragana: 'いち', romaji: 'ichi' },
-  { num: 2, kanji: '二', hiragana: 'に', romaji: 'ni' },
-  { num: 3, kanji: '三', hiragana: 'さん', romaji: 'san' },
+  { num: 1, kanji: '一', hiragana: 'いち', romaji: 'ichi', pitch: 'LH' },
+  { num: 2, kanji: '二', hiragana: 'に', romaji: 'ni', pitch: 'HL' },
+  { num: 3, kanji: '三', hiragana: 'さん', romaji: 'san', pitch: 'HLL' },
   {
     num: 4,
     kanji: '四',
     hiragana: 'よん',
     romaji: 'yon',
+    pitch: 'HL',
     altHiragana: 'し',
     altRomaji: 'shi',
     note: 'よん is preferred for counting & combining (40 = よんじゅう). し sounds like "death" (死).',
   },
-  { num: 5, kanji: '五', hiragana: 'ご', romaji: 'go' },
-  { num: 6, kanji: '六', hiragana: 'ろく', romaji: 'roku' },
+  { num: 5, kanji: '五', hiragana: 'ご', romaji: 'go', pitch: 'HL' },
+  { num: 6, kanji: '六', hiragana: 'ろく', romaji: 'roku', pitch: 'LH' },
   {
     num: 7,
     kanji: '七',
     hiragana: 'なな',
     romaji: 'nana',
+    pitch: 'HL',
     altHiragana: 'しち',
     altRomaji: 'shichi',
     note: 'なな is preferred in combinations (70 = ななじゅう) to avoid confusion with いち (1) or し (4).',
   },
-  { num: 8, kanji: '八', hiragana: 'はち', romaji: 'hachi' },
+  { num: 8, kanji: '八', hiragana: 'はち', romaji: 'hachi', pitch: 'LH' },
   {
     num: 9,
     kanji: '九',
     hiragana: 'きゅう',
     romaji: 'kyū',
+    pitch: 'HL',
     altHiragana: 'く',
     altRomaji: 'ku',
     note: 'きゅう is standard for combining (90 = きゅうじゅう); く is used in 9 o\'clock (くじ) or September.',
   },
-  { num: 10, kanji: '十', hiragana: 'じゅう', romaji: 'jū' },
+  { num: 10, kanji: '十', hiragana: 'じゅう', romaji: 'jū', pitch: 'HL' },
   {
     num: 100,
     kanji: '百',
     hiragana: 'ひゃく',
     romaji: 'hyaku',
+    pitch: 'LH',
     note: 'Do not add いち before 百 for 100.',
   },
   {
@@ -108,6 +114,7 @@ export const CORE_NUMBERS: CoreNumberEntry[] = [
     kanji: '千',
     hiragana: 'せん',
     romaji: 'sen',
+    pitch: 'HL',
     note: 'Do not add いち before 千 for standalone 1,000.',
   },
   {
@@ -115,6 +122,7 @@ export const CORE_NUMBERS: CoreNumberEntry[] = [
     kanji: '万',
     hiragana: 'いちまん',
     romaji: 'ichiman',
+    pitch: 'LHHL',
     note: 'Unlike 100 and 1,000, 10,000 always includes いち (いちまん).',
   },
 ];

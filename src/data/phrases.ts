@@ -9,6 +9,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Good morning (polite)',
     script: 'hiragana',
     category: 'Greetings',
+    pitch: 'LHHHHL',
     note: 'Use "おはよう" (ohayō) casually with friends and family.',
   },
   {
@@ -18,6 +19,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Hello / Good afternoon',
     script: 'hiragana',
     category: 'Greetings',
+    pitch: 'LHHHH',
     note: 'The final は is pronounced "wa" when used as a particle/greeting.',
   },
   {
@@ -27,6 +29,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Good evening',
     script: 'hiragana',
     category: 'Greetings',
+    pitch: 'LHHHH',
     note: 'Like こんにちは, the ending は is read as "wa".',
   },
   {
@@ -36,6 +39,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Thank you very much',
     script: 'hiragana',
     category: 'Greetings',
+    pitch: 'LHLL',
     note: 'Drop "ございます" for casual "ありがとう" (arigatō).',
   },
   {
@@ -45,6 +49,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Excuse me / I am sorry',
     script: 'hiragana',
     category: 'Greetings',
+    pitch: 'LHHHL',
     note: 'Used both to apologize and to politely get someone’s attention.',
   },
   {
@@ -54,6 +59,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Please (when asking for something)',
     script: 'hiragana',
     category: 'Greetings',
+    pitch: 'LHHHHLL',
   },
   {
     id: 'phr_itadakimasu',
@@ -62,6 +68,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Thank you for the meal (before eating)',
     script: 'hiragana',
     category: 'Food & Cafe',
+    pitch: 'LHHHHL',
   },
   {
     id: 'phr_gochisousama',
@@ -70,6 +77,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Thank you for the meal (after eating)',
     script: 'hiragana',
     category: 'Food & Cafe',
+    pitch: 'LHHHHLL',
   },
   {
     id: 'phr_oyasumi',
@@ -78,6 +86,7 @@ export const COMMON_PHRASES: CommonPhrase[] = [
     meaning: 'Good night',
     script: 'hiragana',
     category: 'Greetings',
+    pitch: 'LHHHHL',
   },
   {
     id: 'phr_hajimemashite',

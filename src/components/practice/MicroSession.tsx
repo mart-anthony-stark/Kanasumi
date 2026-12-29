@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, CheckCircle2, RotateCcw, Sparkles, Volume2, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, RotateCcw, Sparkles, Volume2, XCircle } from 'lucide-react';
 import { Rating } from 'ts-fsrs';
 import { ALL_KANA, KANA_BY_ID } from '@/data';
 import { useProgress } from '@/context/ProgressContext';
@@ -11,10 +11,13 @@ import { audioEngine } from '@/lib/audio';
 import { buildMicroSessionQueue } from '@/lib/fsrs';
 import type { KanaCategory, KanaCharacter, ScriptType } from '@/types/kana';
 
+export type MicroDrillStyle = 'mixed' | 'audio' | 'type';
+
 interface MicroSessionProps {
   customIds?: string[];
   scriptFilter?: ScriptType | 'both';
   categoryFilter?: KanaCategory | 'all';
+  drillStyle?: MicroDrillStyle;
   sessionSize?: number;
   title?: string;
   onComplete?: () => void;
@@ -28,6 +31,7 @@ export function MicroSession({
   customIds,
   scriptFilter = 'both',
   categoryFilter = 'gojuon',
+  drillStyle = 'mixed',
   sessionSize = 10,
   title = 'FSRS Micro-Sprint',
   onComplete,
@@ -38,11 +42,31 @@ export function MicroSession({
   const [queue, setQueue] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState('');
-  const [mode, setMode] = useState<DrillMode>('type');
+  const [mode, setMode] = useState<DrillMode>(drillStyle === 'audio' ? 'audio' : 'type');
+  const [showAudioHint, setShowAudioHint] = useState(false);
+  const [hasJaVoice, setHasJaVoice] = useState(true);
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [results, setResults] = useState<{ id: string; correct: boolean; ms: number }[]>([]);
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setHasJaVoice(false);
+      return;
+    }
+    const checkVoices = () => {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length > 0) {
+        setHasJaVoice(audioEngine.hasJapaneseVoice());
+      }
+    };
+    checkVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', checkVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', checkVoices);
+    };
+  }, []);
 
   const startSession = () => {
     let ids: string[];
@@ -77,18 +101,26 @@ export function MicroSession({
 
   const currentKana: KanaCharacter | undefined = KANA_BY_ID[queue[index]];
 
-  // Alternate between Type-to-Recall and Audio-to-Kana
+  // Select Type-to-Recall or Audio-to-Kana based on drillStyle
   useEffect(() => {
     if (!currentKana) return;
-    const nextMode: DrillMode = index % 3 === 2 ? 'audio' : 'type';
+    const nextMode: DrillMode =
+      drillStyle === 'audio'
+        ? 'audio'
+        : drillStyle === 'type'
+          ? 'type'
+          : index % 3 === 2
+            ? 'audio'
+            : 'type';
     setMode(nextMode);
+    setShowAudioHint(false);
     startTimeRef.current = Date.now();
     if (nextMode === 'audio') {
       audioEngine.speak(currentKana.kana);
     } else {
       inputRef.current?.focus({ preventScroll: true });
     }
-  }, [index, currentKana]);
+  }, [index, currentKana, drillStyle]);
 
   const audioOptions = useMemo(() => {
     if (!currentKana) return [];
@@ -311,6 +343,23 @@ export function MicroSession({
                 <Volume2 className="w-7 h-7 sm:w-8 sm:h-8" />
                 <span className="text-xs font-bold uppercase">Listen</span>
               </button>
+
+              {(!hasJaVoice || showAudioHint) ? (
+                <div className="px-3 py-1.5 rounded-xl bg-amber-wash/15 text-amber-800 dark:text-amber-200 text-xs font-semibold text-center">
+                  {!hasJaVoice && !showAudioHint
+                    ? `No Japanese OS voice detected — Romaji: "${currentKana.romaji[0]}"`
+                    : `Romaji Hint: "${currentKana.romaji[0]}"`}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowAudioHint(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-vermilion transition-colors"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  Show Romaji Hint
+                </button>
+              )}
 
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full max-w-sm">
                 {audioOptions.map((opt) => (

@@ -11,6 +11,7 @@ import { audioEngine } from '@/lib/audio';
 import { updateQueryParams } from '@/lib/navigation';
 import { ConversationsDirectory } from './ConversationsDirectory';
 import { WordBreakdownModal, type BreakdownModalItem } from './WordBreakdownModal';
+import { PitchAccentBadge } from '@/components/ui/PitchAccentBadge';
 import type { PhraseCategory, ScriptType } from '@/types/kana';
 
 const CATEGORIES: ('All' | PhraseCategory)[] = [
@@ -342,8 +343,11 @@ export function PhrasesStudio() {
                         </div>
                       ) : (
                         <div>
-                          <div className="text-sm font-semibold text-vermilion">
-                            {phrase.romaji}
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="text-sm font-semibold text-vermilion">
+                              {phrase.romaji}
+                            </div>
+                            {phrase.pitch && <PitchAccentBadge pitch={phrase.pitch} compact />}
                           </div>
                           <div className="text-sm text-[var(--text-primary)] mt-0.5">
                             {phrase.meaning}

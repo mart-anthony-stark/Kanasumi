@@ -168,3 +168,39 @@ export function buildMicroSessionQueue(
 
   return queue;
 }
+
+/**
+ * Ranks attempted kana by weakness (lapses, due status, low stability, slow recall,
+ * and low calligraphy accuracy) so learners can drill their trouble characters.
+ */
+export function getTroubleKanaIds(
+  progressMap: Record<string, UserCardProgress>,
+  limit = 10,
+  allowedIds?: Set<string>
+): string[] {
+  const now = new Date();
+  const scored: { id: string; weakness: number }[] = [];
+
+  for (const [id, p] of Object.entries(progressMap)) {
+    if (allowedIds && !allowedIds.has(id)) continue;
+    if (p.reps === 0 && p.lapses === 0) continue;
+
+    let weakness = 0;
+    weakness += p.lapses * 30;
+    if (isCardDue(p, now)) weakness += 20;
+    if (p.stability < 5) weakness += (5 - p.stability) * 4;
+    if (p.avgResponseMs > 2500) {
+      weakness += Math.min(25, (p.avgResponseMs - 2500) / 180);
+    }
+    if (p.strokeAccuracy > 0 && p.strokeAccuracy < 75) {
+      weakness += (75 - p.strokeAccuracy) * 0.6;
+    }
+
+    if (weakness > 0) {
+      scored.push({ id, weakness });
+    }
+  }
+
+  scored.sort((a, b) => b.weakness - a.weakness);
+  return scored.slice(0, limit).map((item) => item.id);
+}

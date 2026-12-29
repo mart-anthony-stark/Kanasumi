@@ -22,6 +22,7 @@ import {
 } from '@/lib/japanese-numbers';
 import { audioEngine } from '@/lib/audio';
 import { updateQueryParams } from '@/lib/navigation';
+import { PitchAccentBadge } from '@/components/ui/PitchAccentBadge';
 
 type NumbersTab = 'builder' | 'rules' | 'quiz';
 
@@ -390,11 +391,14 @@ export function NumbersStudio() {
                   onClick={() => audioEngine.speak(item.hiragana)}
                   className="text-left rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 hover:border-vermilion/40 hover:shadow-sm transition-all group flex flex-col justify-between gap-2"
                 >
-                  <div className="flex items-center justify-between w-full">
+                  <div className="flex items-center justify-between w-full gap-1.5">
                     <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-primary)]">
                       {item.num.toLocaleString()}
                     </span>
-                    <Volume2 className="w-3.5 h-3.5 text-[var(--text-secondary)] group-hover:text-vermilion transition-colors" />
+                    <div className="flex items-center gap-1.5">
+                      {item.pitch && <PitchAccentBadge pitch={item.pitch} compact />}
+                      <Volume2 className="w-3.5 h-3.5 text-[var(--text-secondary)] group-hover:text-vermilion transition-colors" />
+                    </div>
                   </div>
 
                   <div>

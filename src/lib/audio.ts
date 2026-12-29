@@ -33,6 +33,17 @@ class KanaAudioEngine {
     return this.ctx;
   }
 
+  /** Returns true if a Japanese (ja-JP) Web Speech voice is available */
+  public hasJapaneseVoice(): boolean {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      return voices.some((v) => v.lang.toLowerCase().startsWith('ja'));
+    } catch {
+      return false;
+    }
+  }
+
   /** Speaks Japanese text using Web Speech API (ja-JP) */
   public speak(text: string, rate?: number, onEnd?: () => void): void {
     if (!this.enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
