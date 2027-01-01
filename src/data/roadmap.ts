@@ -67,7 +67,7 @@ export const ROADMAP_CHAPTERS: Record<
   },
   mastery: {
     title: 'Chapter 5 · Real-World Mastery',
-    subtitle: 'Read real phrases, decode street signs, and pass the Grand Master Trial.',
+    subtitle: 'Read real words & phrases, decode street signs, and pass the Grand Master Trial.',
     colorClass: 'text-vermilion',
     badgeBg: 'bg-vermilion/15 text-vermilion',
   },
@@ -358,7 +358,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
       'hira_a', 'hira_ri', 'hira_ga', 'hira_to',
       'kata_ko', 'kata_hi', 'kata_ka', 'kata_fu', 'kata_e',
     ],
-    companionLink: { href: '/phrases', label: 'Practice Common Phrases' },
+    companionLink: { href: '/phrases', label: 'Practice Words & Phrases' },
     landmark: 'mountain',
   },
   {

@@ -17,6 +17,8 @@ import type { PhraseCategory, ScriptType } from '@/types/kana';
 const CATEGORIES: ('All' | PhraseCategory)[] = [
   'All',
   'Greetings',
+  'Pronouns',
+  'Family & People',
   'Everyday',
   'Food & Cafe',
   'Travel',
@@ -95,7 +97,7 @@ export function PhrasesStudio() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Phrases, Sentences &amp; Conversations
+            Words, Phrases &amp; Conversations
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
             Practice real Japanese words, full sentences, and everyday dialogues in pure Kana.
@@ -122,7 +124,7 @@ export function PhrasesStudio() {
             )}
             <span className="relative z-10 flex items-center gap-1.5 whitespace-nowrap">
               <BookOpen className="w-4 h-4 shrink-0" />
-              Phrases &amp; Sentences
+              Words &amp; Sentences
             </span>
           </button>
 
@@ -275,7 +277,7 @@ export function PhrasesStudio() {
           {/* Phrase Cards Grid */}
           {filtered.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] p-10 text-center text-sm text-[var(--text-secondary)]">
-              No phrases match this filter. Try switching categories or clearing your search.
+              No entries match this filter. Try switching categories or clearing your search.
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">

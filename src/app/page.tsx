@@ -74,8 +74,8 @@ const MODES = [
   },
   {
     href: '/phrases',
-    title: 'Phrases, Sentences & Dialogues',
-    desc: 'Practice everyday phrases, full sentences, and a directory of sample conversations in pure Kana.',
+    title: 'Words, Phrases & Dialogues',
+    desc: 'Practice everyday words, pronouns, family terms, phrases, full sentences, and sample conversations in pure Kana.',
     icon: MessageSquareText,
     accent: 'text-vermilion bg-vermilion/10',
   },

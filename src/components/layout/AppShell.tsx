@@ -40,15 +40,15 @@ const NAV_ITEMS = [
   { href: '/typing', label: 'KanaType', icon: Keyboard },
   { href: '/arcade', label: 'Kana Rush', icon: Zap },
   { href: '/decoder', label: 'Decoder', icon: Languages },
-  { href: '/phrases', label: 'Phrases', icon: MessageSquareText },
+  { href: '/phrases', label: 'Expressions', icon: MessageSquareText },
   { href: '/numbers', label: 'Numbers', icon: Hash },
 ];
 
 const MOBILE_LEFT_ITEMS = NAV_ITEMS.slice(0, 2); // Home, Roadmap
 const MOBILE_RIGHT_ITEMS = NAV_ITEMS.slice(2, 4); // Matrix, Practice
-const MOBILE_MORE_ITEMS = NAV_ITEMS.slice(4); // Dojo, KanaType, Kana Rush, Decoder, Phrases, Numbers
+const MOBILE_MORE_ITEMS = NAV_ITEMS.slice(4); // Dojo, KanaType, Kana Rush, Decoder, Expressions, Numbers
 const DESKTOP_PRIMARY_ITEMS = NAV_ITEMS.slice(0, 7); // Home .. Kana Rush
-const DESKTOP_MORE_ITEMS = NAV_ITEMS.slice(7); // Decoder, Phrases, Numbers
+const DESKTOP_MORE_ITEMS = NAV_ITEMS.slice(7); // Decoder, Expressions, Numbers
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

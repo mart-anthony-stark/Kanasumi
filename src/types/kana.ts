@@ -113,6 +113,8 @@ export interface DecoderScene {
 
 export type PhraseCategory =
   | 'Greetings'
+  | 'Pronouns'
+  | 'Family & People'
   | 'Everyday'
   | 'Food & Cafe'
   | 'Travel'
